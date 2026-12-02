@@ -70,7 +70,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .field input, .field select { background: var(--felt-deep); color: var(--text); border: 1px solid var(--felt-line); border-radius: 10px; padding: 11px 13px; font: inherit; font-size: 16px; }
 .gate-err { color: #F08A7E; margin: 0; font-size: 14px; }
 .invite { margin: 0; background: rgba(232,180,76,.15); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; text-align: center; }
-.gate-rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; line-height: 1.5; }
+.gate-rules { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 7px; line-height: 1.5; }
 .gate-rules b { color: var(--gold); }
 .gate-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .gate-actions.col { flex-direction: column; align-items: stretch; }
@@ -209,7 +209,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .scores td { padding: 7px 4px; border-top: 1px solid var(--felt-line); }
 .scores td:last-child { text-align: right; font-weight: 700; }
 .scores tr.out td { color: #F08A7E; text-decoration: line-through; }
-.sheet-rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; font-size: 13px; }
+.sheet-rules { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; font-size: 13px; }
 .sheet-rules b { color: var(--gold); }
 
 /* Phone held upright: turn the whole table sideways so it always plays in landscape. */
@@ -240,74 +240,79 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   .landed, .poke, .banner > div { animation: none; }
   .game.beating .heart i { animation-duration: 1.4s; }
 }
+
+/* language picker */
+.center-t { text-align: center; }
+.langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.lang { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.22); border: 1px solid var(--felt-line); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 15px; font-weight: 600; text-align: start; }
+.lang.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,180,76,.35); }
+.flag { width: 40px; height: 27px; border-radius: 4px; object-fit: cover; flex: none; display: inline-block; box-shadow: 0 0 0 1px rgba(255,255,255,.2); overflow: hidden; }
+.flag svg { display: block; }
+.lang-btn { align-self: flex-end; display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.22); border: 1px solid var(--felt-line); color: var(--text); border-radius: 99px; padding: 4px 12px 4px 4px; font-size: 13px; font-weight: 600; margin-bottom: -8px; }
+.lang-btn .flag { width: 30px; height: 20px; border-radius: 99px; }
+.lang-btn .flag svg { width: 30px; height: 20px; }
+/* Arabic: text reads right-to-left, the card table keeps its layout */
+[dir="rtl"] .game { direction: ltr; }
+[dir="rtl"] .game .msg, [dir="rtl"] .game .panel, [dir="rtl"] .game .seat-name, [dir="rtl"] .game .banner { direction: rtl; }
 </style>
 </head>
 <body>
 
-<div class="gate" id="screenName">
-  <form class="gate-card" id="nameForm" novalidate>
+<div class="gate" id="screenLang" hidden>
+  <div class="gate-card">
     <div class="gate-logo">108</div>
-    <p class="gate-sub">Karta o‘yini</p>
-    <label class="field" for="playerName">Ismingiz
-      <input id="playerName" type="text" maxlength="20" autocomplete="nickname" placeholder="Masalan: Rahim" required>
+    <h1 class="gate-title center-t" data-i18n="langTitle"></h1>
+    <div class="langs" id="langList"></div>
+  </div>
+</div>
+
+<div class="gate" id="screenName" hidden>
+  <form class="gate-card" id="nameForm" novalidate>
+    <button class="lang-btn" type="button" id="langBtn"></button>
+    <div class="gate-logo">108</div>
+    <p class="gate-sub" data-i18n="subtitle"></p>
+    <label class="field" for="playerName"><span data-i18n="nameLabel"></span>
+      <input id="playerName" type="text" maxlength="20" autocomplete="nickname" data-i18n-ph="namePh" required>
     </label>
-    <label class="field" for="roomInput">Do‘stingiz xonasining kodi (bo‘lsa)
-      <input id="roomInput" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Masalan: 7CC8T">
+    <label class="field" for="roomInput"><span data-i18n="roomLabel"></span>
+      <input id="roomInput" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-ph="roomPh" dir="ltr">
     </label>
-    <label class="field" for="oppCount">Kompyuterga qarshi o‘ynaganda raqiblar soni
+    <label class="field" for="oppCount"><span data-i18n="oppLabel"></span>
       <select id="oppCount">
         <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
       </select>
     </label>
-    <p class="gate-err" id="nameErr" hidden>Ismingizni yozing.</p>
+    <p class="gate-err" id="nameErr" hidden data-i18n="nameErr"></p>
     <p class="invite" id="inviteNote" hidden></p>
     <div class="gate-actions col">
-      <button class="btn big" type="submit" id="btnOnline">Do‘stlar bilan o‘ynash</button>
-      <button class="btn big ghost" type="submit" id="btnBots">Kompyuterga qarshi o‘ynash</button>
+      <button class="btn big" type="submit" id="btnOnline"></button>
+      <button class="btn big ghost" type="submit" id="btnBots" data-i18n="playBots"></button>
     </div>
   </form>
 </div>
 
 <div class="gate" id="screenRules" hidden>
   <div class="gate-card wide">
-    <h1 class="gate-title">Qoidalar</h1>
-    <ul class="gate-rules" id="rulesList">
-      <li>36 karta, jokersiz. Har kim yakka o‘ynaydi.</li>
-      <li>Tarqatuvchi hammaga 4 tadan, o‘ziga 3 ta beradi va 4-kartasini yerga ochadi.</li>
-      <li>Yerdagi karta bilan <b>belgisi</b> yoki <b>qiymati</b> bir xil karta qo‘yiladi. <b>Qirolicha</b> har qanday kartaga tushadi va belgini o‘zgartiradi.</li>
-      <li>Qo‘yadigan karta bo‘lsa ham, kolodadan 1 ta karta olish mumkin. Keyin to‘g‘ri keladigan kartani qo‘yasiz yoki o‘tkazasiz. Karta olmasdan navbatni o‘tkazib bo‘lmaydi.</li>
-      <li><b>♠ Karol:</b> keyingi o‘yinchi 4 ta karta oladi va navbatini o‘tkazadi.</li>
-      <li><b>6:</b> keyingisi 2 ta oladi va navbatini o‘tkazadi. 6 ustiga 6 qo‘ysa, jazo keyingisiga o‘tib qo‘shiladi: 4, 6, 8.</li>
-      <li><b>7:</b> keyingisi 1 ta oladi va navbatini o‘tkazadi. 7 ustiga 7: 2, 3, 4.</li>
-      <li><b>Tuz:</b> keyingi o‘yinchi navbatini o‘tkazadi.</li>
-      <li><b>8:</b> qo‘ygan odamning o‘zi uni shu belgidagi karta, boshqa 8 yoki qirolicha bilan yopadi. Bo‘lmasa, yopguncha kolodadan oladi.</li>
-      <li>Kim birinchi bo‘lib kartalarini tugatsa, raund tugaydi. Qolganlar qo‘lidagi kartalarni hisoblaydi: 6, 7, 8, 10 o‘z qiymati, 9 = 0, valet 2, qirolicha 3, karol 4, tuz 11.</li>
-      <li>Qo‘lda faqat ♠ karol qolsa 60, faqat ♠ qirolicha 40, faqat boshqa qirolicha 20 ochko.</li>
-      <li>♠ karol bilan chiqqan −60, ♠ qirolicha bilan −40, boshqa qirolicha bilan −20 ochko oladi.</li>
-      <li><b>108 dan oshgan o‘yinchi chiqadi.</b> Aniq 108 bo‘lsa 0 ga, aniq 107 bo‘lsa 54 ga tushadi. Oxirgi qolgan o‘yinchi g‘olib.</li>
-      <li>Keyingi raundda eng ko‘p ochkoli o‘yinchi tarqatadi. Yangi qo‘shilgan o‘yinchi eng katta ochko bilan boshlaydi.</li>
-      <li>Qo‘lingizda 1 ta karta qolganda <b>“Bir karta qoldi!”</b> tugmasini keyingi o‘yinchi yurishidan oldin bosing. Bosmasangiz, jarima: 2 ta karta.</li>
-      <li><b>Do‘stlar bilan o‘ynaganda</b> har bir yurishga 30 soniya beriladi. Vaqt o‘tsa, o‘yin siz uchun kolodadan karta olib navbatni o‘tkazadi. Ketma-ket 3 marta vaqt o‘tsa yoki o‘yindan chiqsangiz, raund oxirigacha o‘rningizga kompyuter o‘ynaydi, keyin stoldan chetlatilasiz.</li>
-      <li>O‘ylanib qolgan o‘yinchining <b>yuragini ikki marta bossangiz</b>, unga “Davay!” deysiz. Kimdir 8 ni yopish uchun 3 tadan ko‘p karta olsa, hammaning yuragi ura boshlaydi.</li>
-    </ul>
+    <h1 class="gate-title" data-i18n="rulesTitle"></h1>
+    <ul class="gate-rules" id="rulesList"></ul>
     <div class="gate-actions">
-      <button class="btn ghost" type="button" id="rulesBack">Orqaga</button>
-      <button class="btn big" type="button" id="rulesOk">Tushundim, o‘yinni boshlash</button>
+      <button class="btn ghost" type="button" id="rulesBack" data-i18n="back"></button>
+      <button class="btn big" type="button" id="rulesOk" data-i18n="rulesOk"></button>
     </div>
   </div>
 </div>
 
 <div class="gate" id="screenLobby" hidden>
   <div class="gate-card">
-    <h1 class="gate-title">Xona</h1>
-    <div class="room-code" id="roomCode">·····</div>
-    <p class="gate-sub" id="lobbyStatus">Ulanmoqda…</p>
+    <h1 class="gate-title" data-i18n="room"></h1>
+    <div class="room-code" id="roomCode" dir="ltr">·····</div>
+    <p class="gate-sub" id="lobbyStatus"></p>
     <ul class="plist" id="plist"></ul>
     <div class="gate-actions col">
-      <button class="btn big" id="inviteBtn" type="button">Do‘stlarni taklif qilish</button>
-      <button class="btn big" id="startBtn" type="button" hidden>O‘yinni boshlash</button>
-      <button class="btn ghost" id="addBotBtn" type="button" hidden>Kompyuter qo‘shish</button>
-      <button class="btn ghost" id="leaveBtn" type="button">Xonadan chiqish</button>
+      <button class="btn big" id="inviteBtn" type="button" data-i18n="invite"></button>
+      <button class="btn big" id="startBtn" type="button" hidden data-i18n="start"></button>
+      <button class="btn ghost" id="addBotBtn" type="button" hidden data-i18n="addBot"></button>
+      <button class="btn ghost" id="leaveBtn" type="button" data-i18n="leaveRoom"></button>
     </div>
     <p class="note" id="lobbyNote"></p>
   </div>
@@ -317,9 +322,9 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   <div class="top">
     <span class="logo">108</span>
     <span class="info" id="roundInfo"></span>
-    <button class="ibtn" type="button" id="btnScores">Hisob</button>
-    <button class="ibtn" type="button" id="btnRules">Qoidalar</button>
-    <button class="ibtn" type="button" id="dealBtn">Chiqish</button>
+    <button class="ibtn" type="button" id="btnScores" data-i18n="scores"></button>
+    <button class="ibtn" type="button" id="btnRules" data-i18n="rulesTitle"></button>
+    <button class="ibtn" type="button" id="dealBtn"></button>
   </div>
   <div class="opps" id="opps"></div>
   <div class="mid">
@@ -330,11 +335,11 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       <div class="penalty" id="penalty" hidden></div>
     </div>
     <div class="center">
-      <div class="pile" id="pile" aria-label="Yerdagi kartalar"></div>
+      <div class="pile" id="pile"></div>
     </div>
     <div class="right">
       <div class="one-slot" id="oneSlot"></div>
-      <div class="hand" id="hand" aria-label="Sizning kartalaringiz"></div>
+      <div class="hand" id="hand"></div>
     </div>
   </div>
   <div class="bottom">
@@ -343,53 +348,134 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     <div class="acts" id="acts"></div>
   </div>
 
-<div class="overlay" id="pickerWrap" hidden>
-  <div class="panel" style="width:auto">
-    <div class="panel-head"><h2>Belgini tanlang</h2></div>
-    <div class="picker" id="picker"></div>
-  </div>
-</div>
-
-<div class="overlay" id="roundBox" hidden>
-  <div class="panel">
-    <div class="panel-head"><h2 id="roundTitle"></h2><button class="ibtn" type="button" id="roundClose">Stolni ko‘rish</button></div>
-    <div class="round">
-      <div class="mine" id="roundMine"></div>
-      <div><table class="rtable" id="roundTable"></table></div>
+  <div class="overlay" id="pickerWrap" hidden>
+    <div class="panel" style="width:auto">
+      <div class="panel-head"><h2 data-i18n="pickTitle"></h2></div>
+      <div class="picker" id="picker"></div>
     </div>
-    <div class="ractions" id="roundActions"></div>
   </div>
-</div>
 
-<div class="overlay" id="sheet" hidden>
-  <div class="panel" style="width:min(520px,100%)">
-    <div class="panel-head"><h2 id="sheetTitle"></h2><button class="ibtn" type="button" id="sheetClose">Yopish</button></div>
-    <div id="sheetBody"></div>
+  <div class="overlay" id="roundBox" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2 id="roundTitle"></h2><button class="ibtn" type="button" id="roundClose" data-i18n="viewTable"></button></div>
+      <div class="round">
+        <div class="mine" id="roundMine"></div>
+        <div><table class="rtable" id="roundTable"></table></div>
+      </div>
+      <div class="ractions" id="roundActions"></div>
+    </div>
   </div>
+
+  <div class="overlay" id="sheet" hidden>
+    <div class="panel" style="width:min(520px,100%)">
+      <div class="panel-head"><h2 id="sheetTitle"></h2><button class="ibtn" type="button" id="sheetClose" data-i18n="close"></button></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <div class="banner" id="banner" hidden role="status" aria-live="assertive"><div><div class="who" id="bannerWho"></div><div class="what" id="bannerWhat"></div></div></div>
 </div>
 
-<div class="banner" id="banner" hidden role="status" aria-live="assertive"><div><div class="who" id="bannerWho"></div><div class="what" id="bannerWhat"></div></div></div>
-</div>
-
+<script src="lang.js"></script>
 <script>
 (function () {
+  // ---------- language ----------
+  const LANGS = window.LANGS || [{ id: 'uz', name: 'O‘zbekcha', flag: 'uz' }];
+  const I18N = window.I18N || { uz: {} };
+  let lang = 'uz';
+  try { const l = localStorage.getItem('game108.lang'); if (l && I18N[l]) lang = l; } catch (e) {}
+  let langChosen = false;
+  try { langChosen = !!localStorage.getItem('game108.lang'); } catch (e) {}
+
+  function t(key, vars) {
+    const d = I18N[lang] || {};
+    let s = d[key];
+    if (s == null || s === '') s = (I18N.uz || {})[key];
+    if (s == null) s = key;
+    if (vars) s = String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+    return s;
+  }
+  function rulesList() {
+    const d = I18N[lang] || {};
+    const base = (I18N.uz && I18N.uz.rules) || [];
+    return base.map((r, i) => (d.rules && d.rules[i]) || r);
+  }
+  // bots are named "Kompyuter N" on the server; show them in the reader's language
+  function nameOf(name, bot) {
+    const m = /^Kompyuter (\d+)$/.exec(String(name || ''));
+    if (bot || m) return t('botName', { n: m ? m[1] : '' });
+    return String(name || '');
+  }
+  function dname(p) { return p ? nameOf(p.name, p.bot) : ''; }
+  function flagEl(code) {
+    if (code === 'kaa') {
+      const w = document.createElement('span');
+      w.className = 'flag';
+      w.innerHTML = '<svg viewBox="0 0 60 40" width="40" height="27" aria-hidden="true"><rect width="60" height="40" fill="#1EB53A"/><rect width="60" height="27" fill="#fff"/><rect width="60" height="13" fill="#0099B5"/><rect y="13" width="60" height="1.2" fill="#CE1126"/><rect y="26" width="60" height="1.2" fill="#CE1126"/><circle cx="9" cy="6.5" r="4" fill="#fff"/><circle cx="10.6" cy="6.5" r="3.4" fill="#0099B5"/><g fill="#fff"><circle cx="17" cy="4" r="1"/><circle cx="21" cy="4" r="1"/><circle cx="25" cy="4" r="1"/><circle cx="19" cy="8" r="1"/><circle cx="23" cy="8" r="1"/></g></svg>';
+      return w;
+    }
+    const img = document.createElement('img');
+    img.className = 'flag';
+    img.src = 'https://flagcdn.com/w80/' + code + '.png';
+    img.alt = '';
+    img.width = 40;
+    img.height = 27;
+    return img;
+  }
+  function applyLang() {
+    const L = LANGS.find(x => x.id === lang) || LANGS[0];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = L.rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+    $('rulesList').innerHTML = rulesList().map(r => '<li>' + r + '</li>').join('');
+    const lb = $('langBtn');
+    lb.innerHTML = '';
+    lb.appendChild(flagEl(L.flag));
+    const nm = document.createElement('span');
+    nm.textContent = L.name;
+    lb.appendChild(nm);
+    updateNameButtons();
+    if (S.players.length) render();
+    if (online.state && online.state.phase === 'lobby') renderLobby();
+  }
+  function renderLangs() {
+    const box = $('langList');
+    box.innerHTML = '';
+    LANGS.forEach(L => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lang' + (L.id === lang ? ' on' : '');
+      b.appendChild(flagEl(L.flag));
+      const nm = document.createElement('span');
+      nm.textContent = L.name;
+      b.appendChild(nm);
+      b.addEventListener('click', () => {
+        lang = L.id;
+        try { localStorage.setItem('game108.lang', lang); } catch (e) {}
+        applyLang();
+        show('screenName');
+      });
+      box.appendChild(b);
+    });
+  }
+
+  // ---------- cards ----------
   const SUITS = [
-    { id: 'S', sym: '♠', name: 'qarg‘a', red: false },
-    { id: 'C', sym: '♣', name: 'chillak', red: false },
-    { id: 'D', sym: '♦', name: 'g‘isht', red: true },
-    { id: 'H', sym: '♥', name: 'yurak', red: true }
+    { id: 'S', sym: '♠', red: false }, { id: 'C', sym: '♣', red: false },
+    { id: 'D', sym: '♦', red: true }, { id: 'H', sym: '♥', red: true }
   ];
   const RANKS = [
-    { id: '6', label: '6', name: '6' }, { id: '7', label: '7', name: '7' }, { id: '8', label: '8', name: '8' },
-    { id: '9', label: '9', name: '9' }, { id: '10', label: '10', name: '10' }, { id: 'J', label: 'J', name: 'valet' },
-    { id: 'Q', label: 'Q', name: 'qirolicha' }, { id: 'K', label: 'K', name: 'karol' }, { id: 'A', label: 'T', name: 'tuz' }
+    { id: '6', label: '6' }, { id: '7', label: '7' }, { id: '8', label: '8' }, { id: '9', label: '9' }, { id: '10', label: '10' },
+    { id: 'J', label: 'J' }, { id: 'Q', label: 'Q' }, { id: 'K', label: 'K' }, { id: 'A', label: 'A' }
   ];
   const VALUE = { '6': 6, '7': 7, '8': 8, '9': 0, '10': 10, 'J': 2, 'Q': 3, 'K': 4, 'A': 11 };
   const BOT_DELAY = 900;
   const $ = id => document.getElementById(id);
   function suitOf(id) { return SUITS.find(s => s.id === id); }
   function rankOf(id) { return RANKS.find(r => r.id === id); }
-  function cardName(c) { return rankOf(c.rank).name + ' ' + suitOf(c.suit).sym; }
+  function suitName(id) { return t('suit_' + id); }
+  function cardLabel(c) { return rankOf(c.rank).label + suitOf(c.suit).sym; }
   function isKS(c) { return c.rank === 'K' && c.suit === 'S'; }
   function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
   function newDeck() { const d = []; for (const s of SUITS) for (const r of RANKS) d.push({ suit: s.id, rank: r.id, key: r.id + s.id }); return d; }
@@ -400,7 +486,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   const S = {
     round: 0, players: [], deck: [], discard: [], dealer: 0, suit: null, turn: 0,
     pending: null, cover: null, skip: false, drawnKey: null, phase: 'idle',
-    winner: null, champion: null, result: null, log: [], token: 0, landed: false,
+    winner: null, champion: null, result: null, token: 0, landed: false,
     online: false, deadline: 0, coverDraws: 0, beatFired: false, pokes: {}, roundHidden: false, sheet: null
   };
   function P(i) { return S.players[i]; }
@@ -412,30 +498,29 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     return i;
   }
   function active() { return S.players.filter(p => !p.out); }
-  function log(text) { S.log.unshift(text); if (S.log.length > 40) S.log.pop(); }
 
   function handPoints(hand) {
     if (hand.length === 1) {
       const c = hand[0];
-      if (isKS(c)) return { pts: 60, note: 'faqat ♠ karol' };
-      if (c.rank === 'Q' && c.suit === 'S') return { pts: 40, note: 'faqat ♠ qirolicha' };
-      if (c.rank === 'Q') return { pts: 20, note: 'faqat qirolicha' };
+      if (isKS(c)) return { pts: 60, note: 'only_ks' };
+      if (c.rank === 'Q' && c.suit === 'S') return { pts: 40, note: 'only_qs' };
+      if (c.rank === 'Q') return { pts: 20, note: 'only_q' };
     }
     return { pts: hand.reduce((s, c) => s + VALUE[c.rank], 0), note: '' };
   }
   function finishPoints(c) {
-    if (isKS(c)) return { pts: -60, note: '♠ karol bilan chiqdi' };
-    if (c.rank === 'Q' && c.suit === 'S') return { pts: -40, note: '♠ qirolicha bilan chiqdi' };
-    if (c.rank === 'Q') return { pts: -20, note: 'qirolicha bilan chiqdi' };
-    return { pts: 0, note: 'kartalarini tugatdi' };
+    if (isKS(c)) return { pts: -60, note: 'fin_ks' };
+    if (c.rank === 'Q' && c.suit === 'S') return { pts: -40, note: 'fin_qs' };
+    if (c.rank === 'Q') return { pts: -20, note: 'fin_q' };
+    return { pts: 0, note: 'fin' };
   }
 
-  // ---------- effects: banner, beating hearts, "Davay!" ----------
+  // ---------- effects ----------
   let bannerTimer = null;
-  function showBanner(who, what, fine) {
+  function showBanner(who, kind, fine) {
     const b = $('banner');
     $('bannerWho').textContent = who;
-    $('bannerWhat').textContent = what;
+    $('bannerWhat').textContent = t('b_' + kind);
     b.className = 'banner' + (fine ? ' fine' : '');
     b.hidden = false;
     clearTimeout(bannerTimer);
@@ -468,10 +553,9 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   // ---------- local engine (playing against the computer) ----------
   function refill() {
     if (S.discard.length <= 1) return false;
-    const t = S.discard.pop();
+    const tp = S.discard.pop();
     S.deck = shuffle(S.discard);
-    S.discard = [t];
-    log('Koloda tugadi: yerdagi kartalar aralashtirildi.');
+    S.discard = [tp];
     return true;
   }
   function draw(pi, n) {
@@ -522,7 +606,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.discard.push(first);
     S.suit = first.suit;
     S.phase = 'play';
-    log('— Raund ' + S.round + '. Tarqatuvchi: ' + P(S.dealer).name + '. Ochilgan karta: ' + cardName(first) + '.');
     afterPlay(S.dealer, first, true);
   }
   function play(pi, card) {
@@ -532,7 +615,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.suit = card.suit;
     S.drawnKey = null;
     S.landed = true;
-    log(P(pi).name + ': ' + cardName(card));
     if (hand.length === 1) { P(pi).said = false; if (!P(pi).human) sayOne(pi); }
     afterPlay(pi, card, false);
   }
@@ -544,7 +626,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       if (!wasCovering) { S.coverDraws = 0; S.beatFired = false; }
       S.cover = pi;
       S.turn = pi;
-      log(p.name + ' 8 ni ' + suitOf(card.suit).sym + ', boshqa 8 yoki qirolicha bilan yopishi kerak.');
       return step();
     }
     if (card.rank === '6') S.pending = { rank: '6', count: (S.pending && S.pending.rank === '6' ? S.pending.count : 0) + 2 };
@@ -552,32 +633,25 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     else if (isKS(card)) S.pending = { rank: 'K', count: 4 };
     else if (card.rank === 'A') S.skip = true;
     if (!opening && p.hand.length === 0) {
-      if (S.pending) {
-        const v = next(pi);
-        const got = draw(v, S.pending.count);
-        log(P(v).name + ' ' + got.length + ' ta karta oldi.');
-        S.pending = null;
-      }
+      if (S.pending) { draw(next(pi), S.pending.count); S.pending = null; }
       return endRound(pi);
     }
     if (card.rank === 'Q') {
       if (p.human) { S.phase = 'pick'; S.turn = pi; return render(); }
       S.suit = botSuit(pi);
-      log(p.name + ' belgini ' + suitOf(S.suit).name + ' ' + suitOf(S.suit).sym + ' qildi.');
     }
     advance(pi);
   }
   function advance(pi) {
     let n = next(pi);
-    if (S.skip) { S.skip = false; log(P(n).name + ' navbatini o‘tkazdi (tuz).'); n = next(n); }
+    if (S.skip) { S.skip = false; n = next(n); }
     S.phase = 'play';
     S.turn = n;
     S.drawnKey = null;
     step();
   }
   function takePenalty(pi) {
-    const got = draw(pi, S.pending.count);
-    log(P(pi).name + ' jazo: ' + got.length + ' ta karta oldi va navbatini o‘tkazdi.');
+    draw(pi, S.pending.count);
     S.pending = null;
     advance(pi);
   }
@@ -585,7 +659,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.phase = 'over';
     S.winner = pi;
     S.cover = null; S.pending = null; S.drawnKey = null;
-    log(P(pi).name + ' kartalarini tugatdi! Raund tugadi.');
     const lastCard = top();
     const rows = [];
     S.players.forEach((p, i) => {
@@ -594,17 +667,16 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       const before = p.score;
       let after = before + r.pts;
       const notes = r.note ? [r.note] : [];
-      if (after === 108) { after = 0; notes.push('aniq 108: 0 ga tushdi'); }
-      else if (after === 107) { after = 54; notes.push('107: yarmiga tushdi'); }
+      if (after === 108) { after = 0; notes.push('108'); }
+      else if (after === 107) { after = 54; notes.push('107'); }
       p.score = after;
-      if (after > 108) { p.out = true; notes.push('108 dan oshdi: o‘yindan chiqdi'); log(p.name + ' o‘yindan chiqdi (' + after + ' ochko).'); }
-      rows.push({ name: p.name, isMe: i === 0, hand: p.hand.slice(), pts: r.pts, before, after, notes, out: p.out, winner: i === pi });
+      if (after > 108) { p.out = true; notes.push('over'); }
+      rows.push({ name: p.name, bot: !!p.bot, isMe: i === 0, hand: p.hand.slice(), pts: r.pts, before, after, notes, out: p.out, winner: i === pi });
     });
     S.result = rows;
     if (active().length <= 1) {
       S.phase = 'gameover';
       S.champion = active().length ? active()[0].name : null;
-      log('O‘yin tugadi. G‘olib: ' + (S.champion || '—') + '.');
     }
     S.roundHidden = false;
     render();
@@ -647,14 +719,11 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       let opts = legalCards(pi);
       let guard = 40;
       while (!opts.length && guard--) {
-        const got = draw(pi, 1);
-        if (!got.length) break;
-        log(P(pi).name + ' yopish uchun karta oldi.');
+        if (!draw(pi, 1).length) break;
         opts = legalCards(pi);
       }
       if (opts.length) return play(pi, botChoose(pi, opts));
       S.cover = null;
-      log(P(pi).name + ' 8 ni yopa olmadi: koloda bo‘sh.');
       return advance(pi);
     }
     if (S.pending) {
@@ -664,29 +733,24 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     }
     const opts = legalCards(pi);
     if (opts.length) return play(pi, botChoose(pi, opts));
-    const got = draw(pi, 1);
-    if (got.length) {
-      log(P(pi).name + ' kolodadan karta oldi.');
+    if (draw(pi, 1).length) {
       const o2 = legalCards(pi);
       if (o2.length) return play(pi, botChoose(pi, o2));
     }
-    log(P(pi).name + ' o‘tkazdi.');
     advance(pi);
   }
   function sayOne(pi) {
     const p = P(pi);
     if (!p || p.out || p.hand.length !== 1 || p.said || (S.phase !== 'play' && S.phase !== 'pick')) return;
     p.said = true;
-    log(p.name + ': “Menda bir karta qoldi!”');
-    showBanner(p.name, '1 ta karta qoldi!', false);
+    showBanner(dname(p), 'one', false);
     render();
   }
   function checkOneCard() {
     const me = P(0);
     if (!me.out && me.hand.length === 1 && !me.said && S.phase === 'play' && S.turn !== 0) {
       draw(0, 2);
-      log(me.name + ' “bir karta qoldi” demadi: jarima 2 ta karta.');
-      showBanner(me.name, '“bir karta qoldi” demadi: jarima 2 ta karta', true);
+      showBanner(dname(me), 'fine', true);
     }
   }
 
@@ -700,36 +764,30 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     if (S.phase !== 'play' || S.turn !== 0) return;
     if (S.online) { onlineSend({ t: 'draw' }); return; }
     if (S.cover === 0) {
-      const got = draw(0, 1);
-      if (!got.length) { S.cover = null; log(P(0).name + ' 8 ni yopa olmadi: koloda bo‘sh.'); return advance(0); }
-      log(P(0).name + ' yopish uchun karta oldi.');
+      if (!draw(0, 1).length) { S.cover = null; return advance(0); }
       return render();
     }
     if (S.pending) return takePenalty(0);
     if (S.drawnKey) return;
     const got = draw(0, 1);
-    if (!got.length) { log(P(0).name + ' o‘tkazdi.'); return advance(0); }
-    log(P(0).name + ' kolodadan karta oldi.');
+    if (!got.length) return advance(0);
     S.drawnKey = got[0].key;
     if (legalCards(0).length) return render();
     render();
     const tok = S.token;
-    setTimeout(() => { if (tok === S.token && S.turn === 0 && S.phase === 'play') { S.drawnKey = null; log(P(0).name + ' o‘tkazdi.'); advance(0); } }, 700);
+    setTimeout(() => { if (tok === S.token && S.turn === 0 && S.phase === 'play') { S.drawnKey = null; advance(0); } }, 700);
   }
   function humanPass() {
     if (S.phase !== 'play' || S.turn !== 0 || !S.drawnKey) return;
     if (S.online) { onlineSend({ t: 'pass' }); return; }
     S.drawnKey = null;
-    log(P(0).name + ' o‘tkazdi.');
     advance(0);
   }
   function addPlayer() {
     if (S.phase !== 'over' || S.players.length >= 6) return;
     const max = Math.max(...active().map(p => p.score));
     const num = S.players.filter(p => !p.human).length + 1;
-    const p = { name: 'Kompyuter ' + num, human: false, hand: [], score: max };
-    S.players.push(p);
-    log(p.name + ' o‘yinga qo‘shildi va ' + max + ' ochko bilan boshlaydi.');
+    S.players.push({ name: 'Kompyuter ' + num, bot: true, human: false, hand: [], score: max });
     render();
   }
 
@@ -739,7 +797,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     if (!c) { el.className = 'card back'; return el; }
     const s = suitOf(c.suit), r = rankOf(c.rank);
     el.className = 'card' + (s.red ? ' red' : '');
-    el.setAttribute('aria-label', cardName(c));
+    el.setAttribute('aria-label', cardLabel(c));
     const corner = cls => '<div class="c ' + cls + '"><span>' + r.label + '</span><span class="s">' + s.sym + '</span></div>';
     const face = ['J', 'Q', 'K'].includes(c.rank);
     el.innerHTML = corner('tl') + (face ? '<div class="face">' + r.label + '</div>' : '<div class="mid-s">' + s.sym + '</div>') + corner('br');
@@ -750,11 +808,11 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     av.className = 'av';
     const a = document.createElement('div');
     a.className = 'avatar';
-    a.textContent = (p.name || '?').charAt(0).toUpperCase();
+    a.textContent = dname(p).charAt(0).toUpperCase() || '?';
     const h = document.createElement('button');
     h.type = 'button';
     h.className = 'heart';
-    h.setAttribute('aria-label', p.name + ': ikki marta bossangiz “Davay!” deysiz');
+    h.setAttribute('aria-label', t('heartAria', { name: dname(p) }));
     h.innerHTML = '<i>♥</i>';
     h.addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -769,54 +827,53 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     if ((S.pokes[i] || 0) > Date.now()) {
       const pk = document.createElement('div');
       pk.className = 'poke';
-      pk.innerHTML = '<span class="mini big"></span><span class="say">Davay!</span>';
+      pk.innerHTML = '<span class="mini big"></span><span class="say"></span>';
+      pk.querySelector('.say').textContent = t('davay');
       av.appendChild(pk);
     }
     return av;
   }
   function tag(text, dim) {
-    const t = document.createElement('span');
-    t.className = 'tag' + (dim ? ' dim' : '');
-    t.textContent = text;
-    return t;
+    const x = document.createElement('span');
+    x.className = 'tag' + (dim ? ' dim' : '');
+    x.textContent = text;
+    return x;
   }
   function timerEl() {
-    const t = document.createElement('span');
-    t.className = 'tmr';
-    t.setAttribute('data-tmr', '');
-    return t;
+    const x = document.createElement('span');
+    x.className = 'tmr';
+    x.setAttribute('data-tmr', '');
+    return x;
   }
+  const B = s => '<b>' + esc(s) + '</b>';
 
   function statusText() {
     if (S.phase === 'idle') return '';
-    if (S.phase === 'gameover') return S.champion ? 'O‘yin tugadi! G‘olib: <b>' + esc(S.champion) + '</b>.' : 'O‘yin tugadi.';
-    if (S.phase === 'over') return '<b>' + esc(P(S.winner).name) + '</b> kartalarini tugatdi!' + (S.online ? ' Keyingi raund o‘zi boshlanadi.' : '');
-    if (S.online && P(0) && P(0).waiting) return 'Siz keyingi raunddan boshlab o‘ynaysiz.';
+    if (S.phase === 'gameover') return S.champion ? t('st_gameoverWin', { name: B(nameOf(S.champion)) }) : esc(t('st_gameover'));
+    if (S.phase === 'over') return t('st_finished', { name: B(dname(P(S.winner))) }) + (S.online ? ' ' + esc(t('st_nextAuto')) : '');
+    if (S.online && P(0) && P(0).waiting) return esc(t('st_waiting'));
     const p = P(S.turn);
     if (!p) return '';
-    if (S.phase === 'pick') return S.turn === 0 ? 'Belgini tanlang.' : '<b>' + esc(p.name) + '</b> belgini tanlayapti…';
-    if (S.turn !== 0) return 'Navbat <b>' + esc(p.name) + '</b>da…';
-    if (S.cover === 0) return legalCards(0).length
-      ? '8 ni <b>' + suitOf(S.suit).sym + '</b>, boshqa 8 yoki qirolicha bilan yoping yoki karta oling.'
-      : 'Yopadigan karta yo‘q. Kolodadan karta oling.';
+    if (S.phase === 'pick') return S.turn === 0 ? esc(t('st_pickYou')) : t('st_pickOther', { name: B(dname(p)) });
+    if (S.turn !== 0) return t('st_turnOther', { name: B(dname(p)) });
+    if (S.cover === 0) return legalCards(0).length ? t('st_cover', { suit: B(suitOf(S.suit).sym + ' ' + suitName(S.suit)) }) : esc(t('st_coverNone'));
     if (S.pending) {
-      if (S.pending.rank === 'K') return '♠ karol! <b>4 ta</b> jazo kartasini oling.';
+      if (S.pending.rank === 'K') return esc(t('st_kingSpades'));
       return legalCards(0).length
-        ? '<b>' + S.pending.count + ' ta</b> jazo. ' + S.pending.rank + ' qo‘yib qaytaring yoki jazoni oling.'
-        : '<b>' + S.pending.count + ' ta</b> jazo kartasini oling.';
+        ? t('st_penaltyCan', { n: B(S.pending.count), rank: B(S.pending.rank) })
+        : t('st_penalty', { n: B(S.pending.count) });
     }
-    if (S.drawnKey) return 'Karta oldingiz: to‘g‘ri keladiganini qo‘ying yoki o‘tkazing.';
-    return legalCards(0).length ? 'Navbat sizda.' : 'Qo‘yadigan karta yo‘q: kolodadan oling.';
+    if (S.drawnKey) return esc(t('st_drawn'));
+    return esc(legalCards(0).length ? t('st_yourTurn') : t('st_noCard'));
   }
 
   function render() {
     if (!S.players.length) return;
     const playing = S.phase === 'play' || S.phase === 'pick';
     if (playing) S.roundHidden = false;
-    $('roundInfo').textContent = S.round ? 'Raund ' + S.round + (S.online && online.code ? ' · Xona ' + online.code : '') : '';
-    $('dealBtn').textContent = S.online ? 'Xonadan chiqish' : 'Chiqish';
+    $('roundInfo').textContent = S.round ? t('round', { n: S.round }) + (S.online && online.code ? ' · ' + t('roomCode', { code: online.code }) : '') : '';
+    $('dealBtn').textContent = S.online ? t('leaveRoom') : t('exit');
 
-    // opponents
     const opps = $('opps');
     opps.innerHTML = '';
     opps.classList.toggle('many', S.players.length > 5);
@@ -828,11 +885,11 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       const info = document.createElement('div');
       const nm = document.createElement('div');
       nm.className = 'seat-name';
-      nm.textContent = p.name;
+      nm.textContent = dname(p);
       const meta = document.createElement('div');
       meta.className = 'seat-meta';
-      if (p.out) meta.appendChild(document.createTextNode('chiqdi'));
-      else if (p.waiting) meta.appendChild(document.createTextNode('kutmoqda'));
+      if (p.out) meta.appendChild(document.createTextNode(t('outShort')));
+      else if (p.waiting) meta.appendChild(document.createTextNode(t('waitingShort')));
       else {
         const mini = document.createElement('span');
         mini.className = 'mini';
@@ -842,43 +899,42 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
         meta.append(mini, cnt);
       }
       const sc = document.createElement('span');
-      sc.textContent = '· ' + p.score + ' b';
+      sc.textContent = '· ' + p.score + ' ' + t('pts');
       meta.appendChild(sc);
-      if (S.dealer === i && S.round) meta.appendChild(tag('tarq.'));
-      if (S.online && p.bot) meta.appendChild(tag('komp.', true));
-      else if (S.online && p.away) meta.appendChild(tag('komp. o‘rnida', true));
-      else if (S.online && !p.online) meta.appendChild(tag('ulanmagan', true));
+      if (S.dealer === i && S.round) meta.appendChild(tag(t('tagDealer')));
+      if (S.online && p.bot) meta.appendChild(tag(t('tagBot'), true));
+      else if (S.online && p.away) meta.appendChild(tag(t('tagAway'), true));
+      else if (S.online && !p.online) meta.appendChild(tag(t('tagOffline'), true));
       if (S.online && playing && S.turn === i && S.deadline) meta.appendChild(timerEl());
       info.append(nm, meta);
       seat.appendChild(info);
       opps.appendChild(seat);
     });
 
-    // deck, suit, penalty
     const deckPile = $('deckPile');
     deckPile.innerHTML = '';
     if (S.deck.length) {
       if (S.deck.length > 1) deckPile.appendChild(cardEl(null));
       deckPile.appendChild(cardEl(null));
     }
-    $('deckCount').textContent = 'Koloda: ' + S.deck.length;
+    $('deckCount').textContent = t('deck', { n: S.deck.length });
     const sn = $('suitNow');
     if (S.suit) {
       const s = suitOf(S.suit);
       sn.hidden = false;
-      sn.innerHTML = '<span class="big" style="color:' + (s.red ? 'var(--red)' : 'var(--ink)') + '">' + s.sym + '</span><span>' + s.name + '</span>';
+      sn.innerHTML = '<span class="big" style="color:' + (s.red ? 'var(--red)' : 'var(--ink)') + '">' + s.sym + '</span><span></span>';
+      sn.lastChild.textContent = suitName(S.suit);
     } else sn.hidden = true;
     const pen = $('penalty');
     pen.hidden = !S.pending;
-    if (S.pending) pen.textContent = 'Jazo: ' + S.pending.count;
+    if (S.pending) pen.textContent = t('penalty', { n: S.pending.count });
 
-    // discard pile: last five cards, scattered
+    // discard pile: the last five cards, each in its own random spot
     const pile = $('pile');
     pile.innerHTML = '';
     const last = S.discard.slice(-5);
     last.forEach((c, k) => {
       const h = hashKey(c.key);
-      // each card keeps its own random spot, so the pile looks thrown, not stacked
       const R = Math.max(30, Math.round(pile.clientWidth * 0.3));
       const rot = (h % 70) - 35;
       const dx = ((h >> 5) % (2 * R + 1)) - R;
@@ -894,7 +950,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.landed = false;
     $('msg').innerHTML = statusText();
 
-    // buttons: "Bir karta qoldi" above your cards, draw / penalty / pass on the bottom row
     const me = P(0);
     const myTurn = S.phase === 'play' && S.turn === 0;
     const mkBtn = (box, label, fn, cls, disabled) => {
@@ -910,18 +965,17 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     const oneSlot = $('oneSlot');
     oneSlot.innerHTML = '';
     if (playing && me && !me.out && !me.waiting) {
-      mkBtn(oneSlot, 'Bir karta qoldi!', () => (S.online ? onlineSend({ t: 'one' }) : sayOne(0)), 'one', !(me.hand.length === 1 && !me.said));
+      mkBtn(oneSlot, t('oneLeft'), () => (S.online ? onlineSend({ t: 'one' }) : sayOne(0)), 'one', !(me.hand.length === 1 && !me.said));
     }
     const acts = $('acts');
     acts.innerHTML = '';
     if (myTurn) {
       if (S.online && S.deadline) acts.appendChild(timerEl());
-      mkBtn(acts, 'Karta olish', humanDraw, 'ghost', !!S.pending || !!S.drawnKey);
-      if (S.pending) mkBtn(acts, S.pending.count + ' ta jazo kartasini olish', humanDraw, 'warn');
-      if (S.drawnKey) mkBtn(acts, 'O‘tkazish', humanPass, 'ghost');
+      mkBtn(acts, t('draw'), humanDraw, 'ghost', !!S.pending || !!S.drawnKey);
+      if (S.pending) mkBtn(acts, t('takePenalty', { n: S.pending.count }), humanDraw, 'warn');
+      if (S.drawnKey) mkBtn(acts, t('pass'), humanPass, 'ghost');
     }
 
-    // me
     const meBox = $('meBox');
     meBox.innerHTML = '';
     if (me) {
@@ -930,18 +984,17 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       who.className = 'who';
       const nm = document.createElement('div');
       nm.className = 'seat-name';
-      nm.textContent = me.name;
+      nm.textContent = dname(me);
       const meta = document.createElement('div');
       meta.className = 'seat-meta';
-      meta.textContent = me.score + ' b';
-      if (S.dealer === 0 && S.round) meta.appendChild(tag('tarq.'));
-      if (myTurn || (S.phase === 'pick' && S.turn === 0)) meta.appendChild(tag('navbat'));
-      if (me.out) meta.appendChild(tag('chiqdingiz', true));
+      meta.textContent = me.score + ' ' + t('pts');
+      if (S.dealer === 0 && S.round) meta.appendChild(tag(t('tagDealer')));
+      if (myTurn || (S.phase === 'pick' && S.turn === 0)) meta.appendChild(tag(t('tagTurn')));
+      if (me.out) meta.appendChild(tag(t('tagOut'), true));
       who.append(nm, meta);
       meBox.appendChild(who);
     }
 
-    // hand
     const hand = $('hand');
     hand.innerHTML = '';
     if (me) me.hand.forEach(c => {
@@ -959,7 +1012,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     });
     layoutHand();
 
-    // suit picker (only for the player who put down the queen)
     const pw = $('pickerWrap');
     pw.hidden = !(S.phase === 'pick' && S.turn === 0);
     if (!pw.hidden) {
@@ -970,12 +1022,11 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
         b.type = 'button';
         b.className = s.red ? 'red' : '';
         b.textContent = s.sym;
-        b.setAttribute('aria-label', s.name);
+        b.setAttribute('aria-label', suitName(s.id));
         b.addEventListener('click', () => {
           if (S.online) { onlineSend({ t: 'suit', suit: s.id }); return; }
           S.suit = s.id;
           S.phase = 'play';
-          log(P(0).name + ' belgini ' + s.name + ' ' + s.sym + ' qildi.');
           advance(S.turn);
         });
         pk.appendChild(b);
@@ -987,7 +1038,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     tickTimers();
   }
 
-  // Lay your cards out in rows from the top; when there are too many rows, later rows overlap earlier ones.
+  // your cards fill rows from the right, under the "one card" button; extra rows overlap
   function layoutHand() {
     const hand = $('hand');
     const cards = hand.children;
@@ -1004,40 +1055,36 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     const used = Math.min(n, cols);
     const left0 = Math.max(0, W - (used * w + (used - 1) * gap));
     for (let k = 0; k < n; k++) {
-      const col = k % cols;
-      const row = Math.floor(k / cols);
-      cards[k].style.left = (left0 + col * (w + gap)) + 'px';
-      cards[k].style.top = (10 + row * rowStep) + 'px';
+      cards[k].style.left = (left0 + (k % cols) * (w + gap)) + 'px';
+      cards[k].style.top = (10 + Math.floor(k / cols) * rowStep) + 'px';
     }
   }
   window.addEventListener('resize', layoutHand);
 
   function renderRound() {
     const box = $('roundBox');
-    const show = (S.phase === 'over' || S.phase === 'gameover') && S.result && !S.roundHidden;
-    box.hidden = !show;
-    if (!show) return;
+    const showIt = (S.phase === 'over' || S.phase === 'gameover') && S.result && !S.roundHidden;
+    box.hidden = !showIt;
+    if (!showIt) return;
     const mine = S.result.find(r => r.isMe);
     $('roundTitle').textContent = S.phase === 'gameover'
-      ? (S.champion ? 'O‘yin tugadi! G‘olib: ' + S.champion : 'O‘yin tugadi')
-      : (mine && mine.winner ? 'Siz kartalaringizni tugatdingiz!' : P(S.winner).name + ' kartalarini tugatdi');
+      ? (S.champion ? t('rt_gameoverWin', { name: nameOf(S.champion) }) : t('rt_gameover'))
+      : (mine && mine.winner ? t('rt_youFinished') : t('rt_finished', { name: dname(P(S.winner)) }));
     const m = $('roundMine');
     m.innerHTML = '';
     const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; m.appendChild(d); };
     if (mine) {
-      const sign = mine.pts > 0 ? '+' : '';
-      line('delta', mine.winner ? 'Shu raundda: ' + sign + mine.pts + ' ball' : 'Qo‘lingizdagi kartalar: ' + sign + mine.pts + ' ball');
-      line('lbl', 'Hozirgi ballaringiz');
+      const pts = (mine.pts > 0 ? '+' : '') + mine.pts;
+      line('delta', mine.winner ? t('mine_round', { pts }) : t('mine_hand', { pts }));
+      line('lbl', t('mine_now'));
       line('score', String(mine.after));
-      if (mine.out) line('warn', '108 dan oshdingiz: o‘yindan chiqdingiz');
+      if (mine.out) line('warn', t('mine_out'));
       else {
-        line('left108', '108 gacha ' + (108 - mine.after) + ' ball qoldi');
-        if (mine.after >= 90) line('warn', 'Ehtiyot bo‘ling, 108 ga yaqinlashdingiz!');
+        line('left108', t('mine_left', { n: 108 - mine.after }));
+        if (mine.after >= 90) line('warn', t('mine_warn'));
       }
-      if (mine.notes.length) line('notes', mine.notes.join(' · '));
-    } else {
-      line('lbl', 'Siz bu raundda o‘ynamadingiz.');
-    }
+      if (mine.notes.length) line('notes', mine.notes.map(c => t('n_' + c)).join(' · '));
+    } else line('lbl', t('mine_none'));
     const tb = $('roundTable');
     tb.innerHTML = '';
     S.result.forEach(r => {
@@ -1045,12 +1092,13 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       if (r.out) tr.className = 'out';
       if (r.winner) tr.className = 'win';
       const td1 = document.createElement('td');
-      td1.textContent = r.name;
+      td1.textContent = nameOf(r.name, r.bot);
       const td2 = document.createElement('td');
       td2.className = 'cards';
+      td2.dir = 'ltr';
       if (r.hand.length) r.hand.forEach((c, k) => {
         const sp = document.createElement('span');
-        sp.textContent = (k ? ' ' : '') + rankOf(c.rank).label + suitOf(c.suit).sym;
+        sp.textContent = (k ? ' ' : '') + cardLabel(c);
         if (suitOf(c.suit).red) sp.className = 'rd';
         td2.appendChild(sp);
       });
@@ -1069,19 +1117,18 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     const b = (label, fn, cls) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'btn' + (cls ? ' ' + cls : ''); x.textContent = label; x.addEventListener('click', fn); acts.appendChild(x); };
     if (S.phase === 'over') {
       if (!S.online) {
-        if (S.players.length < 6) b('Raqib qo‘shish', addPlayer, 'ghost');
-        b('Keyingi raund', () => deal());
+        if (S.players.length < 6) b(t('addOpp'), addPlayer, 'ghost');
+        b(t('nextRound'), () => deal());
       } else {
-        const t = timerEl();
-        acts.appendChild(t);
+        acts.appendChild(timerEl());
         if (amHost()) {
-          if (S.players.length < 6) b('Kompyuter qo‘shish', () => onlineSend({ t: 'addbot' }), 'ghost');
-          b('Keyingi raund', () => onlineSend({ t: 'next' }));
+          if (S.players.length < 6) b(t('addBot'), () => onlineSend({ t: 'addbot' }), 'ghost');
+          b(t('nextRound'), () => onlineSend({ t: 'next' }));
         }
       }
     } else if (S.phase === 'gameover') {
-      if (!S.online) b('Yangi o‘yin', newGame);
-      else if (amHost()) b('Yangi o‘yin', () => onlineSend({ t: 'restart' }));
+      if (!S.online) b(t('newGame'), newGame);
+      else if (amHost()) b(t('newGame'), () => onlineSend({ t: 'restart' }));
     }
   }
 
@@ -1092,31 +1139,25 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     const body = $('sheetBody');
     body.innerHTML = '';
     if (S.sheet === 'scores') {
-      $('sheetTitle').textContent = 'Hisob';
-      const t = document.createElement('table');
-      t.className = 'scores';
+      $('sheetTitle').textContent = t('scores');
+      const tb = document.createElement('table');
+      tb.className = 'scores';
       S.players.forEach(p => {
         const tr = document.createElement('tr');
         if (p.out) tr.className = 'out';
         const a = document.createElement('td');
-        a.textContent = p.name + (p.human && !S.online ? '' : '');
-        const b = document.createElement('td');
-        b.textContent = p.score + ' / 108';
-        tr.append(a, b);
-        t.appendChild(tr);
+        a.textContent = dname(p);
+        const c = document.createElement('td');
+        c.textContent = p.score + ' / 108';
+        tr.append(a, c);
+        tb.appendChild(tr);
       });
-      body.appendChild(t);
-    } else if (S.sheet === 'log') {
-      $('sheetTitle').textContent = 'Yurishlar';
-      const ul = document.createElement('ul');
-      ul.className = 'log';
-      S.log.slice(0, 30).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
-      body.appendChild(ul);
+      body.appendChild(tb);
     } else {
-      $('sheetTitle').textContent = 'Qoidalar';
+      $('sheetTitle').textContent = t('rulesTitle');
       const ul = document.createElement('ul');
       ul.className = 'sheet-rules';
-      ul.innerHTML = $('rulesList').innerHTML;
+      ul.innerHTML = rulesList().map(r => '<li>' + r + '</li>').join('');
       body.appendChild(ul);
     }
   }
@@ -1137,16 +1178,15 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.online = false;
     S.token++;
     S.round = 0;
-    S.log = [];
     S.phase = 'idle';
     S.deadline = 0;
     S.players = [{ name: setup.name, human: true, hand: [], score: 0 }];
-    for (let i = 1; i <= setup.opps; i++) S.players.push({ name: 'Kompyuter ' + i, human: false, hand: [], score: 0 });
+    for (let i = 1; i <= setup.opps; i++) S.players.push({ name: 'Kompyuter ' + i, bot: true, human: false, hand: [], score: 0 });
     deal();
   }
 
   function show(id) {
-    ['screenName', 'screenRules', 'screenGame', 'screenLobby'].forEach(s => { $(s).hidden = s !== id; });
+    ['screenLang', 'screenName', 'screenRules', 'screenGame', 'screenLobby'].forEach(s => { $(s).hidden = s !== id; });
     if (id !== 'screenGame') { $('pickerWrap').hidden = true; $('roundBox').hidden = true; $('sheet').hidden = true; S.sheet = null; }
     if (id === 'screenGame') {
       try {
@@ -1184,17 +1224,18 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     return id;
   }
 
-  const online = { code: inviteCode(), ws: null, tries: 0, closed: true, state: null, me: playerId() };
+  const online = { code: inviteCode(), ws: null, tries: 0, closed: true, state: null, me: playerId(), status: '' };
+
+  function setLobbyStatus(key) { online.status = key; $('lobbyStatus').textContent = key ? t(key) : ''; }
 
   async function onlineStart() {
     online.closed = false;
-    const st = $('lobbyStatus');
     $('lobbyNote').textContent = '';
     $('plist').innerHTML = '';
     $('roomCode').textContent = online.code || '·····';
     try {
       if (!online.code) {
-        st.textContent = 'Xona ochilmoqda…';
+        setLobbyStatus('creatingRoom');
         const r = await fetch(SERVER + '/api/rooms', { method: 'POST' });
         if (!r.ok) throw new Error('server ' + r.status);
         online.code = (await r.json()).code;
@@ -1202,14 +1243,13 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       $('roomCode').textContent = online.code;
       onlineConnect();
     } catch (e) {
-      st.textContent = 'Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.';
+      setLobbyStatus('serverFail');
     }
   }
 
   function onlineConnect() {
     if (online.closed) return;
-    const st = $('lobbyStatus');
-    st.textContent = 'Ulanmoqda…';
+    setLobbyStatus('connecting');
     const ws = new WebSocket(SERVER.replace(/^http/, 'ws') + '/api/rooms/' + online.code + '/ws');
     online.ws = ws;
     ws.onopen = () => {
@@ -1229,19 +1269,19 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
           applyView(m);
         }
       } else if (m.t === 'banner') {
-        showBanner(String(m.who || ''), String(m.what || ''), !!m.fine);
+        showBanner(nameOf(m.who, m.bot), String(m.kind || 'one'), !!m.fine);
       } else if (m.t === 'hearts') {
         beatHearts();
       } else if (m.t === 'nudge') {
         const i = S.players.findIndex(p => p.id === m.to);
         if (i >= 0) poke(i);
       } else if (m.t === 'error') {
-        $('lobbyNote').textContent = String(m.text || '');
+        $('lobbyNote').textContent = t('err_' + (m.code || 'need2'));
       }
     };
     ws.onclose = () => {
       if (online.ws !== ws || online.closed) return;
-      st.textContent = 'Aloqa uzildi. Qayta ulanmoqda…';
+      setLobbyStatus('reconnecting');
       const wait = Math.min(10000, 1000 * Math.pow(2, online.tries++));
       setTimeout(onlineConnect, wait);
     };
@@ -1252,7 +1292,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     if (!s) return;
     const host = s.host === online.me;
     const here = s.players.filter(p => p.online).length;
-    $('lobbyStatus').textContent = host ? 'Do‘stlaringizni taklif qiling, keyin o‘yinni boshlang.' : 'Xona egasi o‘yinni boshlashini kuting.';
+    setLobbyStatus(host ? 'lobbyHost' : 'lobbyWait');
     const ul = $('plist');
     ul.innerHTML = '';
     s.players.forEach(p => {
@@ -1261,14 +1301,14 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       dot.className = 'dot' + (p.online ? ' on' : '');
       const nm = document.createElement('span');
       nm.className = 'nm';
-      nm.textContent = p.name + (p.id === online.me ? ' (siz)' : '') + (p.bot ? ' · kompyuter' : '');
+      nm.textContent = nameOf(p.name, p.bot) + (p.id === online.me ? ' (' + t('you') + ')' : '') + (p.bot ? ' · ' + t('computer') : '');
       li.append(dot, nm);
-      if (p.id === s.host) li.appendChild(tag('Xona egasi'));
+      if (p.id === s.host) li.appendChild(tag(t('host')));
       if (p.bot && host) {
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'btn ghost';
-        x.textContent = 'Olib tashlash';
+        x.textContent = t('remove');
         x.addEventListener('click', () => onlineSend({ t: 'removebot', id: p.id }));
         li.appendChild(x);
       }
@@ -1277,7 +1317,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     $('startBtn').hidden = !host;
     $('startBtn').disabled = here < 2;
     $('addBotBtn').hidden = !host || s.players.length >= 6;
-    $('lobbyNote').textContent = host && here < 2 ? 'Boshlash uchun kamida 2 o‘yinchi kerak: do‘st taklif qiling yoki kompyuter qo‘shing.' : '';
+    $('lobbyNote').textContent = host && here < 2 ? t('need2') : '';
   }
 
   function onlineSend(m) {
@@ -1285,7 +1325,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   }
   function amHost() { return !!(online.state && online.state.host === online.me); }
 
-  // The server sends seats in its own order; turn them so that you always sit at seat 0.
+  // the server sends seats in its own order; rotate them so you always sit at seat 0
   function applyView(v) {
     const n = v.players.length;
     const me = v.you;
@@ -1315,7 +1355,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.winner = v.winner == null ? null : rot(v.winner);
     S.champion = v.champion;
     S.result = v.result ? v.result.map(r => Object.assign({}, r, { isMe: r.id === online.me })) : null;
-    S.log = v.log || [];
     S.round = v.round;
     S.deadline = v.deadline ? Date.now() + (v.deadline - v.now) : 0;
     S.landed = !!(v.top && v.top.key !== prevTop);
@@ -1334,22 +1373,22 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.token++;
     $('inviteNote').hidden = true;
     roomInput.value = '';
-    $('btnOnline').textContent = 'Do‘stlar bilan o‘ynash';
+    updateNameButtons();
     show('screenName');
   }
 
   $('inviteBtn').addEventListener('click', () => {
     if (!online.code) return;
     const link = BOT_LINK + '?startapp=' + online.code;
-    const text = '108 karta o‘yiniga qo‘shil! Xona kodi: ' + online.code;
+    const text = t('shareText', { code: online.code });
     if (tgApp && tgApp.openTelegramLink) {
       tgApp.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text));
       return;
     }
     const note = $('lobbyNote');
-    const showLink = () => { note.textContent = 'Shu havolani do‘stlaringizga yuboring: ' + link; };
+    const showLink = () => { note.textContent = t('sendLink', { link }); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(link).then(() => { note.textContent = 'Havola nusxalandi: ' + link; }, showLink);
+      navigator.clipboard.writeText(link).then(() => { note.textContent = t('copied', { link }); }, showLink);
     } else showLink();
   });
   $('startBtn').addEventListener('click', () => onlineSend({ t: 'start' }));
@@ -1365,20 +1404,25 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   let mode = 'online';
   $('btnOnline').addEventListener('click', () => { mode = 'online'; });
   $('btnBots').addEventListener('click', () => { mode = 'bots'; });
+  $('langBtn').addEventListener('click', () => { renderLangs(); show('screenLang'); });
   const roomInput = $('roomInput');
   function typedCode() {
     const c = roomInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     return /^[A-Z0-9]{5}$/.test(c) ? c : '';
   }
+  function updateNameButtons() {
+    $('btnOnline').textContent = typedCode() ? t('joinRoom') : t('playFriends');
+    const n = $('inviteNote');
+    if (!n.hidden && online.code) n.textContent = t('invited', { code: online.code });
+    if (online.status) $('lobbyStatus').textContent = t(online.status);
+  }
   roomInput.addEventListener('input', () => {
     roomInput.value = roomInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-    $('btnOnline').textContent = typedCode() ? 'Xonaga kirish' : 'Do‘stlar bilan o‘ynash';
+    updateNameButtons();
   });
   if (online.code) {
     roomInput.value = online.code;
-    $('inviteNote').textContent = 'Sizni ' + online.code + ' xonasiga taklif qilishdi.';
     $('inviteNote').hidden = false;
-    $('btnOnline').textContent = 'Xonaga kirish';
   }
 
   const nameInput = $('playerName');
@@ -1402,6 +1446,10 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     if (setup.mode === 'online') { show('screenLobby'); onlineStart(); }
     else { show('screenGame'); newGame(); }
   });
+
+  applyLang();
+  if (langChosen) show('screenName');
+  else { renderLangs(); show('screenLang'); }
 })();
 </script>
 
