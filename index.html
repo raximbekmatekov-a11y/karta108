@@ -232,6 +232,9 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
         <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
       </select>
     </label>
+    <label class="field" for="roomInput">Do‘stingiz xonasining kodi (bo‘lsa)
+      <input id="roomInput" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Masalan: 7CC8T">
+    </label>
     <p class="gate-err" id="nameErr" hidden>Ismingizni yozing.</p>
     <p class="invite" id="inviteNote" hidden></p>
     <div class="gate-actions col">
@@ -996,7 +999,8 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
   function inviteCode() {
     let c = '';
     try { c = (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.start_param) || ''; } catch (e) {}
-    if (!c) { try { c = new URLSearchParams(location.search).get('room') || ''; } catch (e) {} }
+    if (!c) { try { c = new URLSearchParams(location.hash.slice(1)).get('tgWebAppStartParam') || ''; } catch (e) {} }
+    if (!c) { try { c = new URLSearchParams(location.search).get('tgWebAppStartParam') || new URLSearchParams(location.search).get('room') || ''; } catch (e) {} }
     c = String(c).toUpperCase();
     return /^[A-Z0-9]{5}$/.test(c) ? c : '';
   }
@@ -1176,7 +1180,7 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     S.token++;
     document.getElementById('dealBtn').textContent = 'Yangi o‘yin';
     document.getElementById('inviteNote').hidden = true;
-    document.getElementById('btnBots').hidden = false;
+    roomInput.value = '';
     document.getElementById('btnOnline').textContent = 'Do‘stlar bilan o‘ynash';
     show('screenName');
   }
@@ -1202,12 +1206,21 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
   let mode = 'online';
   document.getElementById('btnOnline').addEventListener('click', () => { mode = 'online'; });
   document.getElementById('btnBots').addEventListener('click', () => { mode = 'bots'; });
+  const roomInput = document.getElementById('roomInput');
+  function typedCode() {
+    const c = roomInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return /^[A-Z0-9]{5}$/.test(c) ? c : '';
+  }
+  roomInput.addEventListener('input', () => {
+    roomInput.value = roomInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    document.getElementById('btnOnline').textContent = typedCode() ? 'Xonaga kirish' : 'Do‘stlar bilan o‘ynash';
+  });
   if (online.code) {
+    roomInput.value = online.code;
     const n = document.getElementById('inviteNote');
     n.textContent = 'Sizni ' + online.code + ' xonasiga taklif qilishdi.';
     n.hidden = false;
     document.getElementById('btnOnline').textContent = 'Xonaga kirish';
-    document.getElementById('btnBots').hidden = true;
   }
 
   const nameInput = document.getElementById('playerName');
@@ -1221,6 +1234,7 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     err.hidden = true;
     setup.name = name;
     setup.mode = mode;
+    if (mode === 'online') online.code = typedCode();
     setup.opps = parseInt(document.getElementById('oppCount').value, 10) || 3;
     try { localStorage.setItem('game108.name', name); } catch (e2) {}
     show('screenRules');
