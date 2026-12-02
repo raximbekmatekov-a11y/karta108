@@ -74,6 +74,14 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
 .gate-rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: var(--text); }
 .gate-rules b { color: var(--gold); }
 .gate-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.gate-actions.col { flex-direction: column; align-items: stretch; }
+.invite { margin: 0; background: rgba(232,180,76,.15); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; text-align: center; }
+.room-code { font-family: var(--font-display); font-weight: 800; font-size: 56px; letter-spacing: 10px; text-align: center; color: var(--gold); font-variant-numeric: tabular-nums; }
+.plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.plist li { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.2); border: 1px solid var(--felt-line); border-radius: 10px; padding: 10px 12px; }
+.plist li span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #6B7F78; flex: none; }
+.dot.on { background: #5BD48F; }
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
 @media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
 
@@ -225,8 +233,27 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
       </select>
     </label>
     <p class="gate-err" id="nameErr" hidden>Ismingizni yozing.</p>
-    <button class="btn big" type="submit">Davom etish</button>
+    <p class="invite" id="inviteNote" hidden></p>
+    <div class="gate-actions col">
+      <button class="btn big" type="submit" id="btnOnline">Do‘stlar bilan o‘ynash</button>
+      <button class="btn big ghost" type="submit" id="btnBots">Kompyuterga qarshi o‘ynash</button>
+    </div>
   </form>
+</div>
+
+<div class="gate" id="screenLobby" hidden>
+  <div class="gate-card">
+    <h1 class="gate-title">Xona</h1>
+    <div class="room-code" id="roomCode">·····</div>
+    <p class="gate-sub" id="lobbyStatus">Ulanmoqda…</p>
+    <ul class="plist" id="plist"></ul>
+    <div class="gate-actions col">
+      <button class="btn big" id="inviteBtn" type="button">Do‘stlarni taklif qilish</button>
+      <button class="btn big" id="startBtn" type="button" hidden>O‘yinni boshlash</button>
+      <button class="btn ghost" id="leaveBtn" type="button">Xonadan chiqish</button>
+    </div>
+    <p class="note" id="lobbyNote"></p>
+  </div>
 </div>
 
 <div class="gate" id="screenRules" hidden>
@@ -924,8 +951,153 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
   }
 
   function show(id) {
-    ['screenName', 'screenRules', 'screenGame'].forEach(s => { document.getElementById(s).hidden = s !== id; });
+    ['screenName', 'screenRules', 'screenGame', 'screenLobby'].forEach(s => { document.getElementById(s).hidden = s !== id; });
     window.scrollTo(0, 0);
+  }
+
+  // ---------- online play with friends ----------
+  const SERVER = 'https://karta108.karta108-server.workers.dev';
+  const BOT_LINK = 'https://t.me/karta108kr_bot';
+  const tgApp = window.Telegram && window.Telegram.WebApp;
+
+  function inviteCode() {
+    let c = '';
+    try { c = (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.start_param) || ''; } catch (e) {}
+    if (!c) { try { c = new URLSearchParams(location.search).get('room') || ''; } catch (e) {} }
+    c = String(c).toUpperCase();
+    return /^[A-Z0-9]{5}$/.test(c) ? c : '';
+  }
+  function playerId() {
+    try {
+      const u = tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.user;
+      if (u && u.id) return 'tg' + u.id;
+    } catch (e) {}
+    let id = '';
+    try { id = localStorage.getItem('game108.id') || ''; } catch (e) {}
+    if (!id) {
+      id = 'w' + Math.random().toString(36).slice(2, 12);
+      try { localStorage.setItem('game108.id', id); } catch (e) {}
+    }
+    return id;
+  }
+
+  const online = { code: inviteCode(), ws: null, tries: 0, closed: true, state: null, me: playerId() };
+
+  async function onlineStart() {
+    online.closed = false;
+    const st = document.getElementById('lobbyStatus');
+    document.getElementById('lobbyNote').textContent = '';
+    document.getElementById('plist').innerHTML = '';
+    try {
+      if (!online.code) {
+        st.textContent = 'Xona ochilmoqda…';
+        const r = await fetch(SERVER + '/api/rooms', { method: 'POST' });
+        if (!r.ok) throw new Error('server ' + r.status);
+        online.code = (await r.json()).code;
+      }
+      document.getElementById('roomCode').textContent = online.code;
+      onlineConnect();
+    } catch (e) {
+      st.textContent = 'Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.';
+    }
+  }
+
+  function onlineConnect() {
+    if (online.closed) return;
+    const st = document.getElementById('lobbyStatus');
+    st.textContent = 'Ulanmoqda…';
+    const ws = new WebSocket(SERVER.replace(/^http/, 'ws') + '/api/rooms/' + online.code + '/ws');
+    online.ws = ws;
+    ws.onopen = () => {
+      online.tries = 0;
+      ws.send(JSON.stringify({ t: 'join', id: online.me, name: setup.name }));
+    };
+    ws.onmessage = ev => {
+      let m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'lobby') { online.state = m; renderLobby(); }
+      else if (m.t === 'error') document.getElementById('lobbyNote').textContent = String(m.text || '');
+    };
+    ws.onclose = () => {
+      if (online.ws !== ws || online.closed) return;
+      st.textContent = 'Aloqa uzildi. Qayta ulanmoqda…';
+      const wait = Math.min(10000, 1000 * Math.pow(2, online.tries++));
+      setTimeout(onlineConnect, wait);
+    };
+  }
+
+  function renderLobby() {
+    const s = online.state;
+    if (!s) return;
+    const amHost = s.host === online.me;
+    const here = s.players.filter(p => p.online).length;
+    document.getElementById('lobbyStatus').textContent = s.phase === 'lobby'
+      ? (amHost ? 'Do‘stlaringizni taklif qiling, keyin o‘yinni boshlang.' : 'Xona egasi o‘yinni boshlashini kuting.')
+      : 'O‘yin boshlandi! Kartalar keyingi bosqichda qo‘shiladi.';
+    const ul = document.getElementById('plist');
+    ul.innerHTML = '';
+    s.players.forEach(p => {
+      const li = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.className = 'dot' + (p.online ? ' on' : '');
+      dot.title = p.online ? 'ulangan' : 'ulanmagan';
+      const nm = document.createElement('span');
+      nm.textContent = p.name + (p.id === online.me ? ' (siz)' : '');
+      li.append(dot, nm);
+      if (p.id === s.host) {
+        const c = document.createElement('span');
+        c.className = 'chip';
+        c.textContent = 'Xona egasi';
+        li.appendChild(c);
+      }
+      ul.appendChild(li);
+    });
+    const sb = document.getElementById('startBtn');
+    sb.hidden = !amHost || s.phase !== 'lobby';
+    sb.disabled = here < 2;
+    document.getElementById('lobbyNote').textContent = amHost && s.phase === 'lobby' && here < 2 ? 'Boshlash uchun kamida 2 kishi kerak.' : '';
+  }
+
+  document.getElementById('inviteBtn').addEventListener('click', () => {
+    if (!online.code) return;
+    const link = BOT_LINK + '?startapp=' + online.code;
+    const text = '108 karta o‘yiniga qo‘shil! Xona kodi: ' + online.code;
+    if (tgApp && tgApp.openTelegramLink) {
+      tgApp.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text));
+      return;
+    }
+    const note = document.getElementById('lobbyNote');
+    const showLink = () => { note.textContent = 'Shu havolani do‘stlaringizga yuboring: ' + link; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(() => { note.textContent = 'Havola nusxalandi: ' + link; }, showLink);
+    } else showLink();
+  });
+  document.getElementById('startBtn').addEventListener('click', () => {
+    if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify({ t: 'start' }));
+  });
+  document.getElementById('leaveBtn').addEventListener('click', () => {
+    online.closed = true;
+    try {
+      if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify({ t: 'leave' }));
+      if (online.ws) online.ws.close();
+    } catch (e) {}
+    online.code = '';
+    online.state = null;
+    document.getElementById('inviteNote').hidden = true;
+    document.getElementById('btnBots').hidden = false;
+    document.getElementById('btnOnline').textContent = 'Do‘stlar bilan o‘ynash';
+    show('screenName');
+  });
+
+  let mode = 'online';
+  document.getElementById('btnOnline').addEventListener('click', () => { mode = 'online'; });
+  document.getElementById('btnBots').addEventListener('click', () => { mode = 'bots'; });
+  if (online.code) {
+    const n = document.getElementById('inviteNote');
+    n.textContent = 'Sizni ' + online.code + ' xonasiga taklif qilishdi.';
+    n.hidden = false;
+    document.getElementById('btnOnline').textContent = 'Xonaga kirish';
+    document.getElementById('btnBots').hidden = true;
   }
 
   const nameInput = document.getElementById('playerName');
@@ -938,13 +1110,17 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     if (!name) { err.hidden = false; nameInput.focus(); return; }
     err.hidden = true;
     setup.name = name;
+    setup.mode = mode;
     setup.opps = parseInt(document.getElementById('oppCount').value, 10) || 3;
     try { localStorage.setItem('game108.name', name); } catch (e2) {}
     show('screenRules');
     document.getElementById('rulesOk').focus();
   });
   document.getElementById('rulesBack').addEventListener('click', () => { show('screenName'); nameInput.focus(); });
-  document.getElementById('rulesOk').addEventListener('click', () => { show('screenGame'); newGame(); });
+  document.getElementById('rulesOk').addEventListener('click', () => {
+    if (setup.mode === 'online') { show('screenLobby'); onlineStart(); }
+    else { show('screenGame'); newGame(); }
+  });
   document.getElementById('dealBtn').addEventListener('click', () => { S.token++; show('screenName'); nameInput.focus(); });
 })();
 </script>
