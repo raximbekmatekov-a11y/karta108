@@ -250,6 +250,7 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     <div class="gate-actions col">
       <button class="btn big" id="inviteBtn" type="button">Do‘stlarni taklif qilish</button>
       <button class="btn big" id="startBtn" type="button" hidden>O‘yinni boshlash</button>
+      <button class="btn ghost" id="addBotBtn" type="button" hidden>Kompyuter qo‘shish</button>
       <button class="btn ghost" id="leaveBtn" type="button">Xonadan chiqish</button>
     </div>
     <p class="note" id="lobbyNote"></p>
@@ -276,6 +277,8 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
       <li>Keyingi raundda eng ko‘p ochkoli o‘yinchi tarqatadi. Yangi qo‘shilgan o‘yinchi eng katta ochko bilan boshlaydi.</li>
       <li>Qo‘lingizda 1 ta karta qolganda <b>“Menda bir karta qoldi!”</b> tugmasini keyingi o‘yinchi yurishidan oldin bosing. Bosmasangiz, jarima sifatida 2 ta karta olasiz.</li>
       <li>Qo‘yadigan karta bo‘lmasa, avval kolodadan 1 ta karta olinadi. Karta olmasdan navbatni o‘tkazib bo‘lmaydi.</li>
+      <li><b>Do‘stlar bilan o‘ynaganda</b> har bir yurishga 30 soniya beriladi. Vaqt o‘tsa, o‘yin siz uchun kolodadan karta olib navbatni o‘tkazadi.</li>
+      <li>Ketma-ket 3 marta vaqt o‘tsa yoki o‘yindan chiqsangiz, raund oxirigacha o‘rningizga kompyuter o‘ynaydi, keyin stoldan chetlatilasiz. Raund tugamasdan qaytsangiz, joyingiz o‘zingizga qaytadi.</li>
     </ul>
     <div class="gate-actions">
       <button class="btn ghost" type="button" id="rulesBack">Orqaga</button>
@@ -690,10 +693,12 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
   // ---------- human actions ----------
   function humanPlay(c) {
     if (!legal(0, c)) return;
+    if (S.online) { onlineSend({ t: 'play', key: c.key }); return; }
     play(0, c);
   }
   function humanDraw() {
     if (S.phase !== 'play' || S.turn !== 0) return;
+    if (S.online) { onlineSend({ t: 'draw' }); return; }
     if (S.cover === 0) {
       const got = draw(0, 1);
       if (!got.length) { S.cover = null; log('Siz 8 ni yopa olmadingiz: koloda bo‘sh.'); return advance(0); }
@@ -713,6 +718,7 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
   }
   function humanPass() {
     if (S.phase !== 'play' || S.turn !== 0 || !S.drawnKey) return;
+    if (S.online) { onlineSend({ t: 'pass' }); return; }
     S.drawnKey = null;
     log('Siz o‘tkazdingiz.');
     advance(0);
@@ -736,7 +742,9 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     if (S.phase === 'gameover') return S.champion
       ? 'O‘yin tugadi! G‘olib: <b>' + esc(S.champion) + '</b>.'
       : 'O‘yin tugadi.';
-    if (S.phase === 'over') return '<b>' + esc(P(S.winner).name) + '</b> kartalarini tugatdi! Raund ' + S.round + ' natijasi pastda.';
+    if (S.phase === 'over') return '<b>' + esc(P(S.winner).name) + '</b> kartalarini tugatdi! Raund ' + S.round + ' natijasi pastda.'
+      + (S.online ? ' Keyingi raund o‘zi boshlanadi.' : '');
+    if (S.online && P(0) && P(0).waiting) return 'Siz keyingi raunddan boshlab o‘ynaysiz. Hozircha kuzatib turing.';
     if (S.phase === 'pick') return 'Belgini tanlang.';
     const p = P(S.turn);
     if (!p.human) return 'Navbat <b>' + esc(p.name) + '</b>da…';
@@ -759,20 +767,29 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
 
     const opps = document.getElementById('opps');
     opps.innerHTML = '';
+    const playingNow = S.phase === 'play' || S.phase === 'pick';
     ps.forEach((p, i) => {
-      if (p.human) return;
+      if (i === 0) return;
       const seat = document.createElement('div');
       seat.className = 'seat' + (S.phase === 'play' && S.turn === i ? ' turn' : '') + (p.out ? ' out' : '');
       const head = document.createElement('div');
       head.className = 'seat-head';
-      head.innerHTML = '<div class="avatar">K' + i + '</div><div class="seat-name"></div>' + (S.dealer === i ? '<span class="chip">Tarqatuvchi</span>' : '');
+      head.innerHTML = '<div class="avatar">' + esc(p.name.charAt(0).toUpperCase()) + '</div><div class="seat-name"></div>'
+        + (S.dealer === i ? '<span class="chip">Tarqatuvchi</span>' : '')
+        + (S.online && playingNow && S.turn === i && S.deadline ? '<span class="chip" data-tmr></span>' : '');
       head.querySelector('.seat-name').textContent = p.name;
       const fan = document.createElement('div');
       fan.className = 'fan';
       p.hand.forEach(() => fan.appendChild(cardEl(null)));
       const foot = document.createElement('div');
       foot.className = 'seat-foot';
-      foot.textContent = p.out ? 'O‘yindan chiqdi · ' + p.score + ' ochko' : p.hand.length + ' ta karta · ' + p.score + ' ochko';
+      let st = p.out ? 'O‘yindan chiqdi' : p.waiting ? 'Keyingi raunddan' : p.hand.length + ' ta karta';
+      if (S.online) {
+        if (p.bot) st += ' · kompyuter';
+        else if (p.away) st += ' · o‘rniga kompyuter';
+        else if (!p.online) st += ' · ulanmagan';
+      }
+      foot.textContent = st + ' · ' + p.score + ' ochko';
       seat.append(head, fan, foot);
       opps.appendChild(seat);
     });
@@ -853,6 +870,7 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
         b.textContent = s.sym;
         b.setAttribute('aria-label', s.name);
         b.addEventListener('click', () => {
+          if (S.online) { onlineSend({ t: 'suit', suit: s.id }); return; }
           S.suit = s.id;
           S.phase = 'play';
           log('Siz belgini ' + s.name + ' ' + s.sym + ' qildingiz.');
@@ -866,7 +884,8 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     const myTurn = S.phase === 'play' && S.turn === 0;
     document.getElementById('meHead').innerHTML = '<div class="avatar">' + esc(me.name.charAt(0).toUpperCase()) + '</div><div class="seat-name">' + esc(me.name) + ' · ' + (me.out ? 'o‘yindan chiqdingiz' : me.hand.length + ' ta karta') + '</div>'
       + (S.dealer === 0 && S.round ? '<span class="chip">Tarqatuvchi</span>' : '')
-      + (myTurn ? '<span class="chip">Navbat sizda</span>' : '');
+      + (myTurn ? '<span class="chip">Navbat sizda</span>' : '')
+      + (S.online && myTurn && S.deadline ? '<span class="chip" data-tmr></span>' : '');
     const hand = document.getElementById('hand');
     hand.innerHTML = '';
     me.hand.forEach(c => {
@@ -896,15 +915,28 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
       else if (S.drawnKey) btn('O‘tkazish', humanPass, 'ghost');
       else btn('Karta olish', humanDraw, 'ghost');
     }
-    if ((S.phase === 'play' || S.phase === 'pick') && !me.out) {
-      btn('Menda bir karta qoldi!', () => sayOne(0), 'one', !(me.hand.length === 1 && !me.said));
+    if ((S.phase === 'play' || S.phase === 'pick') && !me.out && !me.waiting) {
+      btn('Menda bir karta qoldi!', () => (S.online ? onlineSend({ t: 'one' }) : sayOne(0)), 'one', !(me.hand.length === 1 && !me.said));
     }
     if (S.phase === 'over') {
-      btn('Keyingi raund', () => { deal(); });
-      if (S.players.length < 6) btn('Raqib qo‘shish', addPlayer, 'ghost');
+      if (!S.online) {
+        btn('Keyingi raund', () => { deal(); });
+        if (S.players.length < 6) btn('Raqib qo‘shish', addPlayer, 'ghost');
+      } else {
+        if (amHost()) {
+          btn('Keyingi raund', () => onlineSend({ t: 'next' }));
+          if (S.players.length < 6) btn('Kompyuter qo‘shish', () => onlineSend({ t: 'addbot' }), 'ghost');
+        }
+        const tm = document.createElement('span');
+        tm.className = 'chip';
+        tm.setAttribute('data-tmr', '');
+        act.appendChild(tm);
+      }
     } else if (S.phase === 'gameover') {
-      btn('Yangi o‘yin', newGame);
+      if (!S.online) btn('Yangi o‘yin', newGame);
+      else if (amHost()) btn('Yangi o‘yin', () => onlineSend({ t: 'restart' }));
     }
+    tickTimers();
 
     const lg = document.getElementById('log');
     lg.innerHTML = '';
@@ -941,6 +973,7 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
   const setup = { name: '', opps: 3 };
 
   function newGame() {
+    S.online = false;
     S.token++;
     S.round = 0;
     S.log = [];
@@ -1015,8 +1048,20 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     ws.onmessage = ev => {
       let m;
       try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'lobby') { online.state = m; renderLobby(); }
-      else if (m.t === 'error') document.getElementById('lobbyNote').textContent = String(m.text || '');
+      if (m.t === 'state') {
+        online.state = m;
+        if (m.phase === 'lobby') {
+          if (document.getElementById('screenLobby').hidden) show('screenLobby');
+          renderLobby();
+        } else {
+          if (document.getElementById('screenGame').hidden) show('screenGame');
+          applyView(m);
+        }
+      } else if (m.t === 'banner') {
+        showBanner(String(m.who || ''), String(m.what || ''), !!m.fine);
+      } else if (m.t === 'error') {
+        document.getElementById('lobbyNote').textContent = String(m.text || '');
+      }
     };
     ws.onclose = () => {
       if (online.ws !== ws || online.closed) return;
@@ -1042,8 +1087,16 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
       dot.className = 'dot' + (p.online ? ' on' : '');
       dot.title = p.online ? 'ulangan' : 'ulanmagan';
       const nm = document.createElement('span');
-      nm.textContent = p.name + (p.id === online.me ? ' (siz)' : '');
+      nm.textContent = p.name + (p.id === online.me ? ' (siz)' : '') + (p.bot ? ' · kompyuter' : '');
       li.append(dot, nm);
+      if (p.bot && amHost) {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'btn ghost';
+        x.textContent = 'Olib tashlash';
+        x.addEventListener('click', () => onlineSend({ t: 'removebot', id: p.id }));
+        li.appendChild(x);
+      }
       if (p.id === s.host) {
         const c = document.createElement('span');
         c.className = 'chip';
@@ -1055,7 +1108,77 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     const sb = document.getElementById('startBtn');
     sb.hidden = !amHost || s.phase !== 'lobby';
     sb.disabled = here < 2;
-    document.getElementById('lobbyNote').textContent = amHost && s.phase === 'lobby' && here < 2 ? 'Boshlash uchun kamida 2 kishi kerak.' : '';
+    const ab = document.getElementById('addBotBtn');
+    ab.hidden = !amHost || s.players.length >= 6;
+    document.getElementById('lobbyNote').textContent = amHost && s.phase === 'lobby' && here < 2 ? 'Boshlash uchun kamida 2 o‘yinchi kerak: do‘st taklif qiling yoki kompyuter qo‘shing.' : '';
+  }
+
+  function onlineSend(m) {
+    if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify(m));
+  }
+  function amHost() {
+    return !!(online.state && online.state.host === online.me);
+  }
+
+  // Map the server's view (seats in server order) onto the local table, with this player at seat 0.
+  function applyView(v) {
+    const n = v.players.length;
+    const me = v.you;
+    if (me < 0 || !n) return;
+    const rot = i => (i - me + n) % n;
+    const players = new Array(n);
+    v.players.forEach((p, i) => {
+      players[rot(i)] = {
+        id: p.id, name: p.name, human: i === me, bot: p.bot, away: p.away, out: p.out, waiting: p.waiting,
+        score: p.score, said: p.said, online: p.online,
+        hand: i === me ? (p.hand || []) : new Array(p.count).fill(null)
+      };
+    });
+    const prevTop = top() ? top().key : null;
+    S.online = true;
+    S.token++;
+    S.players = players;
+    S.deck = { length: v.deck };
+    S.discard = [v.under, v.top].filter(Boolean);
+    S.suit = v.suit;
+    S.turn = v.turn == null ? -1 : rot(v.turn);
+    S.dealer = rot(v.dealer || 0);
+    S.pending = v.pending;
+    S.cover = v.cover == null ? null : rot(v.cover);
+    S.drawnKey = v.drawnKey;
+    S.phase = v.phase;
+    S.winner = v.winner == null ? null : rot(v.winner);
+    S.champion = v.champion;
+    S.result = v.result;
+    S.log = v.log || [];
+    S.round = v.round;
+    S.deadline = v.deadline ? Date.now() + (v.deadline - v.now) : 0;
+    S.landed = !!(v.top && v.top.key !== prevTop);
+    document.getElementById('dealBtn').textContent = 'Xonadan chiqish';
+    render();
+  }
+
+  function tickTimers() {
+    const left = Math.max(0, Math.ceil(((S.deadline || 0) - Date.now()) / 1000));
+    document.querySelectorAll('[data-tmr]').forEach(el => { el.textContent = '⏱ ' + left + ' s'; });
+  }
+  setInterval(tickTimers, 500);
+
+  function leaveRoom() {
+    online.closed = true;
+    try {
+      if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify({ t: 'leave' }));
+      if (online.ws) online.ws.close();
+    } catch (e) {}
+    online.code = '';
+    online.state = null;
+    S.online = false;
+    S.token++;
+    document.getElementById('dealBtn').textContent = 'Yangi o‘yin';
+    document.getElementById('inviteNote').hidden = true;
+    document.getElementById('btnBots').hidden = false;
+    document.getElementById('btnOnline').textContent = 'Do‘stlar bilan o‘ynash';
+    show('screenName');
   }
 
   document.getElementById('inviteBtn').addEventListener('click', () => {
@@ -1072,22 +1195,9 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
       navigator.clipboard.writeText(link).then(() => { note.textContent = 'Havola nusxalandi: ' + link; }, showLink);
     } else showLink();
   });
-  document.getElementById('startBtn').addEventListener('click', () => {
-    if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify({ t: 'start' }));
-  });
-  document.getElementById('leaveBtn').addEventListener('click', () => {
-    online.closed = true;
-    try {
-      if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify({ t: 'leave' }));
-      if (online.ws) online.ws.close();
-    } catch (e) {}
-    online.code = '';
-    online.state = null;
-    document.getElementById('inviteNote').hidden = true;
-    document.getElementById('btnBots').hidden = false;
-    document.getElementById('btnOnline').textContent = 'Do‘stlar bilan o‘ynash';
-    show('screenName');
-  });
+  document.getElementById('startBtn').addEventListener('click', () => onlineSend({ t: 'start' }));
+  document.getElementById('addBotBtn').addEventListener('click', () => onlineSend({ t: 'addbot' }));
+  document.getElementById('leaveBtn').addEventListener('click', leaveRoom);
 
   let mode = 'online';
   document.getElementById('btnOnline').addEventListener('click', () => { mode = 'online'; });
@@ -1121,7 +1231,12 @@ select { background: var(--felt-deep); color: var(--text); border: 1px solid var
     if (setup.mode === 'online') { show('screenLobby'); onlineStart(); }
     else { show('screenGame'); newGame(); }
   });
-  document.getElementById('dealBtn').addEventListener('click', () => { S.token++; show('screenName'); nameInput.focus(); });
+  document.getElementById('dealBtn').addEventListener('click', () => {
+    if (S.online) { leaveRoom(); return; }
+    S.token++;
+    show('screenName');
+    nameInput.focus();
+  });
 })();
 </script>
 
