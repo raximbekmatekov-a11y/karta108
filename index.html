@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>108</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600&display=swap">
+<style>
+[hidden] { display: none !important; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+img { max-width: 100%; }
+/* Layout: a felt card table — opponents along the top rail, deck and pile in the middle, your hand on the near edge, score sheet and move log at the side. */
+:root {
+  --felt: #13483A;
+  --felt-deep: #0C3229;
+  --felt-line: #1E5E4D;
+  --rail: #3A2418;
+  --paper: #FBF8F1;
+  --paper-edge: #E2DCCB;
+  --ink: #1B1E24;
+  --red: #C0392B;
+  --gold: #E8B44C;
+  --text: #EEF3EC;
+  --muted: #A9C2B8;
+  --back-a: #7A2333;
+  --back-b: #5E1A27;
+  --font-display: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
+  --font-body: 'Inter', 'Segoe UI', Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 40%, var(--felt) 0%, var(--felt-deep) 75%);
+  background-color: var(--felt-deep);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 20px;
+}
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+button:focus-visible, .card:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.app { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.logo { font-family: var(--font-display); font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -1px; color: var(--gold); }
+.round { color: var(--muted); font-size: 14px; }
+.round b { color: var(--text); font-weight: 600; }
+.bar .spacer { flex: 1; }
+.ctrl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctrl label { color: var(--muted); font-size: 14px; }
+select { background: var(--felt-deep); color: var(--text); border: 1px solid var(--felt-line); border-radius: 8px; padding: 7px 10px; font: inherit; }
+.btn { background: var(--gold); color: #2A1D08; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--felt-line); }
+
+.gate { min-height: 100%; display: grid; place-items: center; padding-block: 24px; }
+.gate-card { width: 100%; max-width: 440px; background: rgba(0,0,0,.28); border: 1px solid var(--felt-line); border-radius: 22px; padding: 28px 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.gate-card.wide { max-width: 640px; }
+.gate-logo { font-family: var(--font-display); font-weight: 800; font-size: 96px; line-height: .9; color: var(--gold); letter-spacing: -3px; text-align: center; }
+.gate-sub { text-align: center; color: var(--muted); margin: -6px 0 4px; }
+.gate-title { font-family: var(--font-display); font-weight: 800; font-size: 34px; margin: 0; color: var(--gold); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+.field input, .field select { background: var(--felt-deep); color: var(--text); border: 1px solid var(--felt-line); border-radius: 10px; padding: 12px 14px; font: inherit; font-size: 16px; }
+.field input:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.gate-err { color: #F08A7E; margin: 0; font-size: 14px; }
+.btn.big { padding: 13px 18px; font-size: 16px; }
+.gate-rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: var(--text); }
+.gate-rules b { color: var(--gold); }
+.gate-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+
+.table {
+  border: 10px solid var(--rail);
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 50% 45%, #18584A 0%, var(--felt) 55%, var(--felt-deep) 100%);
+  box-shadow: inset 0 0 60px rgba(0,0,0,.45), 0 10px 30px rgba(0,0,0,.35);
+  padding: 18px 16px 20px;
+  display: flex; flex-direction: column; gap: 18px;
+  min-width: 0;
+}
+.opps { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.seat { background: rgba(0,0,0,.18); border: 1px solid var(--felt-line); border-radius: 14px; padding: 10px 12px; min-width: 150px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.seat.turn { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,180,76,.35); }
+.seat-head { display: flex; align-items: center; gap: 8px; width: 100%; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--felt-line); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex: none; }
+.seat-name { font-weight: 600; font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--gold); color: #2A1D08; white-space: nowrap; }
+.fan { display: flex; height: 58px; max-width: 220px; overflow: hidden; }
+.fan .card { width: 40px; height: 58px; margin-left: -26px; border-radius: 6px; }
+.fan .card:first-child { margin-left: 0; }
+.seat-foot { font-size: 12px; color: var(--muted); }
+
+.center { display: flex; justify-content: center; align-items: center; gap: 28px; flex-wrap: wrap; padding: 6px 0; }
+.stack { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.stack .label { font-size: 12px; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; }
+.pile { position: relative; width: 96px; height: 136px; }
+.pile .card { position: absolute; inset: 0; width: 96px; height: 136px; }
+.pile .under { transform: rotate(-7deg); opacity: .9; }
+.suitnow { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.22); border: 1px solid var(--felt-line); border-radius: 14px; padding: 10px 14px; }
+.suitnow .big { font-size: 40px; line-height: 1; width: 48px; height: 48px; border-radius: 10px; background: var(--paper); display: grid; place-items: center; }
+.suitnow .txt { font-size: 13px; color: var(--muted); }
+.suitnow .txt b { display: block; color: var(--text); font-size: 15px; }
+.penalty { background: var(--red); color: #fff; font-weight: 600; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+
+.msg { text-align: center; background: rgba(0,0,0,.25); border-radius: 12px; padding: 10px 14px; font-size: 15px; line-height: 1.45; text-wrap: balance; margin: 0; }
+.msg b { color: var(--gold); }
+
+.me { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.me-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.me-head .seat-name { flex: none; font-size: 15px; }
+.hand { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 140px; padding-top: 14px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; min-height: 42px; }
+
+.card {
+  width: 84px; height: 120px; border-radius: 9px;
+  background: var(--paper); color: var(--ink);
+  border: 1px solid var(--paper-edge);
+  box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  position: relative; flex: none; user-select: none;
+  font-family: var(--font-display);
+}
+.card.red { color: var(--red); }
+.card .c { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: .95; font-weight: 700; }
+.card .c .r { font-size: 20px; }
+.card .c .s { font-size: 16px; }
+.card .tl { top: 6px; left: 7px; }
+.card .br { bottom: 6px; right: 7px; transform: rotate(180deg); }
+.card .mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 42px; }
+.card .face { position: absolute; inset: 22px 16px; border-radius: 6px; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: 34px; font-weight: 800; opacity: .9; }
+.pile .card .c .r { font-size: 22px; }
+.pile .card .mid { font-size: 48px; }
+.card.back { background: repeating-linear-gradient(45deg, var(--back-a) 0 6px, var(--back-b) 6px 12px); border: 3px solid var(--paper); }
+.card.back::after { content: ""; position: absolute; inset: 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,.35); }
+.hand .card { transition: transform .15s ease, box-shadow .15s ease, opacity .15s; }
+.hand .card.ok { cursor: pointer; box-shadow: 0 0 0 3px var(--gold), 0 3px 8px rgba(0,0,0,.35); }
+.hand .card.ok:hover { transform: translateY(-10px); }
+.hand .card.no { opacity: .55; }
+.hand .card.fresh { transform: translateY(-10px); }
+@keyframes dealIn { from { opacity: 0; transform: translateY(-40px) scale(.9); } to { opacity: 1; transform: none; } }
+.dealt { animation: dealIn .35s ease-out both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes land { from { opacity: 0; transform: scale(1.15) rotate(-4deg); } to { opacity: 1; transform: none; } }
+.landed { animation: land .3s ease-out both; }
+
+.result { background: rgba(0,0,0,.3); border: 1px solid var(--felt-line); border-radius: 14px; padding: 12px 14px; overflow-x: auto; }
+.result h3 { font-family: var(--font-display); font-size: 18px; margin: 0 0 8px; }
+.result table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.result th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 6px; }
+.result td { padding: 7px 6px; border-top: 1px solid var(--felt-line); vertical-align: top; }
+.result td.num { text-align: right; white-space: nowrap; }
+.result .cards { color: var(--muted); font-size: 13px; }
+.result .cards .rd { color: #F08A7E; }
+.result .tag { display: block; font-size: 12px; color: var(--gold); margin-top: 2px; }
+.result tr.out td { color: #F08A7E; }
+.result tr.win td:first-child { color: var(--gold); font-weight: 600; }
+.seat.out { opacity: .45; }
+.scores tr.out td { color: #F08A7E; text-decoration: line-through; }
+.btn.one { background: var(--red); color: #fff; }
+.banner { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; pointer-events: none; padding: 16px; }
+.banner div { background: rgba(12,50,41,.94); border: 3px solid var(--gold); border-radius: 24px; padding: 28px 36px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.55); max-width: 92vw; animation: pop .35s ease-out both; }
+.banner .who { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 9vw, 84px); line-height: 1; color: var(--gold); overflow-wrap: anywhere; }
+.banner .what { font-size: clamp(20px, 4vw, 30px); margin-top: 10px; color: var(--text); font-weight: 600; }
+.banner.fine div { border-color: var(--red); }
+.banner.fine .who { color: #F08A7E; }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .banner div { animation: none; } }
+.picker { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.picker button { width: 64px; height: 64px; font-size: 34px; border-radius: 12px; background: var(--paper); border: 2px solid var(--paper-edge); color: var(--ink); }
+.picker button.red { color: var(--red); }
+
+.side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel { background: rgba(0,0,0,.22); border: 1px solid var(--felt-line); border-radius: 14px; padding: 14px; }
+.panel h2 { font-family: var(--font-display); font-size: 18px; margin: 0 0 10px; font-weight: 700; }
+.scores { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.scores td { padding: 7px 4px; border-top: 1px solid var(--felt-line); font-size: 14px; }
+.scores td:last-child { text-align: right; font-weight: 600; }
+.bar108 { height: 6px; border-radius: 3px; background: var(--felt-deep); margin-top: 4px; overflow: hidden; }
+.bar108 i { display: block; height: 100%; background: var(--gold); }
+.log { list-style: none; margin: 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.log li { color: var(--muted); line-height: 1.4; }
+.log li:first-child { color: var(--text); }
+.rules { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.rules summary { cursor: pointer; color: var(--text); font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+.rules ul { padding-left: 18px; margin: 10px 0 0; }
+.rules li { margin-bottom: 6px; }
+.rules b { color: var(--text); }
+.note { font-size: 12px; color: var(--muted); margin: 0; }
+
+@media (max-width: 520px) {
+  .logo { font-size: 36px; }
+  .card { width: 64px; height: 92px; }
+  .card .c .r { font-size: 16px; }
+  .card .c .s { font-size: 13px; }
+  .card .mid { font-size: 32px; }
+  .card .face { inset: 18px 12px; font-size: 26px; }
+  .hand { min-height: 110px; gap: 6px; }
+  .seat { min-width: 128px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dealt, .landed { animation: none; }
+  .hand .card { transition: none; }
+}
+</style>
+</head>
+<body>
+
+
+<div class="gate" id="screenName">
+  <form class="gate-card" id="nameForm" novalidate>
+    <div class="gate-logo">108</div>
+    <p class="gate-sub">Karta o‘yini</p>
+    <label class="field" for="playerName">Ismingiz
+      <input id="playerName" type="text" maxlength="20" autocomplete="nickname" placeholder="Masalan: Rahim" required>
+    </label>
+    <label class="field" for="oppCount">Nechta kompyuter raqib bilan o‘ynaysiz?
+      <select id="oppCount">
+        <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+      </select>
+    </label>
+    <p class="gate-err" id="nameErr" hidden>Ismingizni yozing.</p>
+    <button class="btn big" type="submit">Davom etish</button>
+  </form>
+</div>
+
+<div class="gate" id="screenRules" hidden>
+  <div class="gate-card wide">
+    <h1 class="gate-title">Qoidalar</h1>
+    <ul class="gate-rules">
+      <li>36 karta, jokersiz. Har kim yakka o‘ynaydi.</li>
+      <li>Tarqatuvchi hammaga 4 tadan, o‘ziga 3 ta beradi va 4-kartasini yerga ochadi.</li>
+      <li>Yerdagi karta bilan <b>belgisi</b> yoki <b>qiymati</b> bir xil karta qo‘yiladi. <b>Qirolicha</b> har qanday kartaga tushadi va belgini o‘zgartiradi.</li>
+      <li>Qo‘yadigan karta bo‘lsa ham, kolodadan 1 ta karta olish mumkin. Karta olgandan keyin qo‘lingizdagi istalgan to‘g‘ri keladigan kartani qo‘yasiz yoki o‘tkazasiz.</li>
+      <li><b>♠ Karol:</b> keyingi o‘yinchi 4 ta karta oladi va navbatini o‘tkazadi.</li>
+      <li><b>6:</b> keyingisi 2 ta oladi va navbatini o‘tkazadi. 6 ustiga 6 qo‘ysa, jazo keyingisiga o‘tib qo‘shiladi: 4, 6, 8.</li>
+      <li><b>7:</b> keyingisi 1 ta oladi va navbatini o‘tkazadi. 7 ustiga 7: 2, 3, 4.</li>
+      <li><b>Tuz:</b> keyingi o‘yinchi navbatini o‘tkazadi.</li>
+      <li><b>8:</b> qo‘ygan odamning o‘zi uni shu belgidagi karta yoki boshqa 8 bilan yopadi. Bo‘lmasa, yopguncha kolodadan oladi.</li>
+      <li>Kim birinchi bo‘lib kartalarini tugatsa, raund tugaydi. Qolganlar qo‘lidagi kartalarni hisoblaydi: 6, 7, 8, 10 o‘z qiymati, 9 = 0, valet 2, qirolicha 3, karol 4, tuz 11.</li>
+      <li>Qo‘lda faqat ♠ karol qolsa 60, faqat ♠ qirolicha 40, faqat boshqa qirolicha 20 ochko.</li>
+      <li>♠ karol bilan chiqqan −60, ♠ qirolicha bilan −40, boshqa qirolicha bilan −20 ochko oladi.</li>
+      <li><b>108 dan oshgan o‘yinchi chiqadi.</b> Aniq 108 bo‘lsa 0 ga, aniq 107 bo‘lsa 54 ga tushadi. Oxirgi qolgan o‘yinchi g‘olib.</li>
+      <li>Keyingi raundda eng ko‘p ochkoli o‘yinchi tarqatadi. Yangi qo‘shilgan o‘yinchi eng katta ochko bilan boshlaydi.</li>
+      <li>Qo‘lingizda 1 ta karta qolganda <b>“Menda bir karta qoldi!”</b> tugmasini keyingi o‘yinchi yurishidan oldin bosing. Bosmasangiz, jarima sifatida 2 ta karta olasiz.</li>
+      <li>Qo‘yadigan karta bo‘lmasa, avval kolodadan 1 ta karta olinadi. Karta olmasdan navbatni o‘tkazib bo‘lmaydi.</li>
+    </ul>
+    <div class="gate-actions">
+      <button class="btn ghost" type="button" id="rulesBack">Orqaga</button>
+      <button class="btn big" type="button" id="rulesOk">Tushundim, o‘yinni boshlash</button>
+    </div>
+  </div>
+</div>
+
+<div class="banner" id="banner" hidden role="status" aria-live="assertive"><div><div class="who" id="bannerWho"></div><div class="what" id="bannerWhat"></div></div></div>
+
+<div class="app" id="screenGame" hidden>
+  <header class="bar">
+    <div class="logo">108</div>
+    <div class="round" id="roundInfo"></div>
+    <div class="spacer"></div>
+    <div class="ctrl">
+      <button class="btn ghost" id="dealBtn" type="button">Yangi o‘yin</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="table" aria-label="O‘yin stoli">
+      <div class="opps" id="opps"></div>
+      <div class="center">
+        <div class="stack">
+          <div class="pile" id="deckPile"></div>
+          <div class="label" id="deckLabel">Koloda</div>
+        </div>
+        <div class="stack">
+          <div class="pile" id="discardPile"></div>
+          <div class="label">Yerdagi karta</div>
+        </div>
+        <div class="suitnow" id="suitNow"></div>
+        <div class="penalty" id="penalty" hidden></div>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <div class="result" id="result" hidden></div>
+      <div id="pickerWrap" hidden>
+        <p class="msg" style="margin:0 0 10px">Qirolicha qo‘ydingiz. Belgini tanlang:</p>
+        <div class="picker" id="picker"></div>
+      </div>
+      <div class="me">
+        <div class="me-head" id="meHead"></div>
+        <div class="hand" id="hand" aria-label="Sizning kartalaringiz"></div>
+        <div class="actions" id="actions"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>Yurishlar</h2>
+        <ul class="log" id="log"></ul>
+      </div>
+      <div class="panel">
+        <h2>Hisob</h2>
+        <table class="scores" id="scores"></table>
+        <p class="note" style="margin-top:10px">108 dan oshgan o‘yinchi chiqadi. Aniq 108 bo‘lsa 0 ga, 107 bo‘lsa 54 ga tushadi. Oxirgi qolgan o‘yinchi g‘olib.</p>
+      </div>
+      <details class="panel rules">
+        <summary>Qoidalar</summary>
+        <ul>
+          <li>36 karta, har kim yakka o‘ynaydi.</li>
+          <li>Tarqatuvchi hammaga 4 tadan, o‘ziga 3 ta beradi va 4-kartasini yerga ochadi.</li>
+          <li>Belgisi yoki qiymati bir xil karta qo‘yiladi. <b>Qirolicha</b> har qanday kartaga tushadi va belgini o‘zgartiradi.</li>
+          <li><b>♠ Karol:</b> keyingisi 4 ta oladi va navbatini o‘tkazadi.</li>
+          <li><b>6:</b> keyingisi 2 ta oladi va navbatini o‘tkazadi. 6 ustiga 6 qo‘ysa, jazo keyingisiga o‘tadi va qo‘shiladi: 4, 6, 8…</li>
+          <li><b>7:</b> keyingisi 1 ta oladi va navbatini o‘tkazadi. 7 ustiga 7: 2, 3, 4…</li>
+          <li><b>Tuz:</b> keyingi o‘yinchi navbatini o‘tkazadi.</li>
+          <li><b>8:</b> qo‘ygan odamning o‘zi shu belgidagi karta bilan yopadi, bo‘lmasa yopguncha kolodadan oladi. 8 ustiga boshqa 8 ham qo‘yish mumkin: shunda oxirgi qo‘yilgan 8 ning belgisi bilan yopiladi.</li>
+          <li>Kolodadan 1 ta karta olish har doim mumkin. Karta olgandan keyin qo‘lingizdagi istalgan to‘g‘ri keladigan kartani qo‘yasiz yoki o‘tkazasiz.</li>
+          <li>Yangi qo‘shilgan o‘yinchi eng katta ochko bilan boshlaydi.</li>
+          <li>Qo‘lda 1 ta karta qolganda <b>“Menda bir karta qoldi!”</b> tugmasini keyingi o‘yinchi yurishidan oldin bosish kerak. Bosilmasa, jarima: 2 ta karta.</li>
+          <li>Ochko: 6–10 o‘z qiymati, 9 = 0, valet 2, qirolicha 3, karol 4, tuz 11. Qo‘lda faqat ♠ karol qolsa 60, ♠ qirolicha 40, boshqa qirolicha 20.</li>
+          <li>Oxirgi karta ♠ karol bo‘lsa −60, ♠ qirolicha −40, boshqa qirolicha −20.</li>
+          <li>Keyingi raundda eng ko‘p ochkoli o‘yinchi tarqatadi.</li>
+        </ul>
+      </details>
+      <p class="note">4-bosqich: ochkolar, raund natijasi va o‘yin oxiri.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  const SUITS = [
+    { id: 'S', sym: '♠', name: 'qarg‘a', red: false },
+    { id: 'C', sym: '♣', name: 'chillak', red: false },
+    { id: 'D', sym: '♦', name: 'g‘isht', red: true },
+    { id: 'H', sym: '♥', name: 'yurak', red: true }
+  ];
+  const RANKS = [
+    { id: '6', label: '6', name: '6' },
+    { id: '7', label: '7', name: '7' },
+    { id: '8', label: '8', name: '8' },
+    { id: '9', label: '9', name: '9' },
+    { id: '10', label: '10', name: '10' },
+    { id: 'J', label: 'V', name: 'valet' },
+    { id: 'Q', label: 'Q', name: 'qirolicha' },
+    { id: 'K', label: 'K', name: 'karol' },
+    { id: 'A', label: 'T', name: 'tuz' }
+  ];
+  const BOT_DELAY = 900;
+  const suitOf = id => SUITS.find(s => s.id === id);
+  const rankOf = id => RANKS.find(r => r.id === id);
+  const cardName = c => rankOf(c.rank).name + ' ' + suitOf(c.suit).sym;
+  const isKS = c => c.rank === 'K' && c.suit === 'S';
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  function newDeck() {
+    const d = [];
+    for (const s of SUITS) for (const r of RANKS) d.push({ suit: s.id, rank: r.id, key: r.id + s.id });
+    return d;
+  }
+  function rand(n) {
+    try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+    catch (e) { return Math.floor(Math.random() * n); }
+  }
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  const S = {
+    round: 0, players: [], deck: [], discard: [], dealer: 0, suit: null, turn: 0,
+    pending: null,      // { rank: '6' | '7' | 'K', count }
+    cover: null,        // index of the player who must cover an 8
+    skip: false,        // an ace was just played
+    drawnKey: null,     // card drawn this turn that may still be played
+    phase: 'idle',      // 'play' | 'pick' | 'over'
+    winner: null, log: [], token: 0, landed: false
+  };
+
+  const P = i => S.players[i];
+  function next(i) {
+    const n = S.players.length;
+    let j = i;
+    for (let k = 0; k < n; k++) { j = (j + 1) % n; if (!P(j).out) return j; }
+    return i;
+  }
+  const active = () => S.players.filter(p => !p.out);
+  const VALUE = { '6': 6, '7': 7, '8': 8, '9': 0, '10': 10, 'J': 2, 'Q': 3, 'K': 4, 'A': 11 };
+  function handPoints(hand) {
+    if (hand.length === 1) {
+      const c = hand[0];
+      if (isKS(c)) return { pts: 60, note: 'faqat ♠ karol' };
+      if (c.rank === 'Q' && c.suit === 'S') return { pts: 40, note: 'faqat ♠ qirolicha' };
+      if (c.rank === 'Q') return { pts: 20, note: 'faqat qirolicha' };
+    }
+    return { pts: hand.reduce((s, c) => s + VALUE[c.rank], 0), note: '' };
+  }
+  function finishPoints(c) {
+    if (isKS(c)) return { pts: -60, note: '♠ karol bilan chiqdi' };
+    if (c.rank === 'Q' && c.suit === 'S') return { pts: -40, note: '♠ qirolicha bilan chiqdi' };
+    if (c.rank === 'Q') return { pts: -20, note: 'qirolicha bilan chiqdi' };
+    return { pts: 0, note: 'kartalarini tugatdi' };
+  }
+  const top = () => S.discard[S.discard.length - 1];
+
+  function log(text) { S.log.unshift(text); if (S.log.length > 40) S.log.pop(); }
+
+  function refill() {
+    if (S.discard.length <= 1) return false;
+    const t = S.discard.pop();
+    S.deck = shuffle(S.discard);
+    S.discard = [t];
+    log('Koloda tugadi: yerdagi kartalar aralashtirildi.');
+    return true;
+  }
+  function draw(pi, n) {
+    const got = [];
+    for (let i = 0; i < n; i++) {
+      if (!S.deck.length && !refill()) break;
+      const c = S.deck.pop();
+      P(pi).hand.push(c);
+      got.push(c);
+    }
+    if (got.length) P(pi).said = false;
+    return got;
+  }
+
+  // ---------- "one card left" ----------
+  let bannerTimer = null;
+  function showBanner(who, what, fine) {
+    const b = document.getElementById('banner');
+    document.getElementById('bannerWho').textContent = who;
+    document.getElementById('bannerWhat').textContent = what;
+    b.className = 'banner' + (fine ? ' fine' : '');
+    b.hidden = false;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => { b.hidden = true; }, 2600);
+  }
+  function sayOne(pi) {
+    const p = P(pi);
+    if (p.out || p.hand.length !== 1 || p.said || S.phase === 'over' || S.phase === 'gameover') return;
+    p.said = true;
+    log(p.name + ': “Menda bir karta qoldi!”');
+    showBanner(p.name, '1 ta karta qoldi!', false);
+    render();
+  }
+  function checkOneCard() {
+    const me = P(0);
+    if (!me.out && me.hand.length === 1 && !me.said && S.phase === 'play' && S.turn !== 0) {
+      draw(0, 2);
+      log(me.name + ' “bir karta qoldi” demadi: jarima 2 ta karta.');
+      showBanner(me.name, '“bir karta qoldi” demadi: jarima 2 ta karta', true);
+    }
+  }
+
+  function legal(pi, c) {
+    if (S.phase !== 'play' || S.turn !== pi) return false;
+    if (S.cover === pi) return c.suit === S.suit || c.rank === '8';
+    if (S.pending) return S.pending.rank !== 'K' && c.rank === S.pending.rank;
+    return c.rank === 'Q' || c.suit === S.suit || c.rank === top().rank;
+  }
+  const legalCards = pi => P(pi).hand.filter(c => legal(pi, c));
+
+  // ---------- dealing ----------
+  function pickDealer() {
+    if (S.round === 0) return 0;
+    let best = -1;
+    S.players.forEach((p, i) => { if (!p.out && (best < 0 || p.score > S.players[best].score)) best = i; });
+    return best;
+  }
+  function deal() {
+    S.token++;
+    S.dealer = pickDealer();
+    S.round += 1;
+    S.deck = shuffle(newDeck());
+    S.discard = [];
+    S.players.forEach(p => { p.hand = []; });
+    S.pending = null; S.cover = null; S.skip = false; S.drawnKey = null; S.winner = null; S.result = null;
+    const n = S.players.length;
+    for (let k = 1; k <= n; k++) {
+      const idx = (S.dealer + k) % n;
+      if (P(idx).out) continue;
+      const count = idx === S.dealer ? 3 : 4;
+      for (let c = 0; c < count; c++) P(idx).hand.push(S.deck.pop());
+    }
+    const first = S.deck.pop();
+    S.discard.push(first);
+    S.suit = first.suit;
+    S.phase = 'play';
+    log('— Raund ' + S.round + '. Tarqatuvchi: ' + P(S.dealer).name + '. Ochilgan karta: ' + cardName(first) + '.');
+    afterPlay(S.dealer, first, true);
+  }
+
+  // ---------- core move logic ----------
+  function play(pi, card) {
+    const hand = P(pi).hand;
+    hand.splice(hand.indexOf(card), 1);
+    S.discard.push(card);
+    S.suit = card.suit;
+    S.drawnKey = null;
+    S.landed = true;
+    log(P(pi).name + ': ' + cardName(card));
+    if (hand.length === 1) {
+      P(pi).said = false;
+      if (!P(pi).human) sayOne(pi);
+    }
+    afterPlay(pi, card, false);
+  }
+
+  function afterPlay(pi, card, opening) {
+    const p = P(pi);
+    if (S.cover === pi) S.cover = null;
+
+    if (card.rank === '8') {
+      S.cover = pi;
+      S.turn = pi;
+      log(p.name + ' 8 ni ' + suitOf(card.suit).sym + ' bilan yopishi kerak.');
+      return step();
+    }
+    if (card.rank === '6') S.pending = { rank: '6', count: (S.pending && S.pending.rank === '6' ? S.pending.count : 0) + 2 };
+    else if (card.rank === '7') S.pending = { rank: '7', count: (S.pending && S.pending.rank === '7' ? S.pending.count : 0) + 1 };
+    else if (isKS(card)) S.pending = { rank: 'K', count: 4 };
+    else if (card.rank === 'A') S.skip = true;
+
+    if (!opening && p.hand.length === 0) {
+      if (S.pending) {
+        const v = next(pi);
+        const got = draw(v, S.pending.count);
+        log(P(v).name + ' ' + got.length + ' ta karta oldi.');
+        S.pending = null;
+      }
+      return endRound(pi);
+    }
+
+    if (card.rank === 'Q') {
+      if (p.human) { S.phase = 'pick'; S.turn = pi; return render(); }
+      S.suit = botSuit(pi);
+      log(p.name + ' belgini ' + suitOf(S.suit).name + ' ' + suitOf(S.suit).sym + ' qildi.');
+    }
+    advance(pi);
+  }
+
+  function advance(pi) {
+    let n = next(pi);
+    if (S.skip) {
+      S.skip = false;
+      log(P(n).name + ' navbatini o‘tkazdi (tuz).');
+      n = next(n);
+    }
+    S.turn = n;
+    step();
+  }
+
+  function takePenalty(pi) {
+    const got = draw(pi, S.pending.count);
+    log(P(pi).name + ' jazo: ' + got.length + ' ta karta oldi va navbatini o‘tkazdi.');
+    S.pending = null;
+    advance(pi);
+  }
+
+  function endRound(pi) {
+    S.phase = 'over';
+    S.winner = pi;
+    S.cover = null; S.pending = null; S.drawnKey = null;
+    log(P(pi).name + ' kartalarini tugatdi! Raund tugadi.');
+    const lastCard = top();
+    const rows = [];
+    S.players.forEach((p, i) => {
+      if (p.out) return;
+      const r = i === pi ? finishPoints(lastCard) : handPoints(p.hand);
+      const before = p.score;
+      let after = before + r.pts;
+      const notes = r.note ? [r.note] : [];
+      if (after === 108) { after = 0; notes.push('aniq 108: 0 ga tushdi'); }
+      else if (after === 107) { after = 54; notes.push('107: yarmiga tushdi'); }
+      p.score = after;
+      if (after > 108) { p.out = true; notes.push('108 dan oshdi: o‘yindan chiqdi'); log(p.name + ' o‘yindan chiqdi (' + after + ' ochko).'); }
+      rows.push({ name: p.name, hand: p.hand.slice(), pts: r.pts, before, after, notes, out: p.out, winner: i === pi });
+    });
+    S.result = rows;
+    const left = active();
+    if (left.length <= 1) {
+      S.phase = 'gameover';
+      S.champion = left.length ? left[0].name : null;
+      log('O‘yin tugadi. G‘olib: ' + (S.champion || '—') + '.');
+    }
+    render();
+  }
+
+  // ---------- turn driver ----------
+  function step() {
+    render();
+    if (S.phase !== 'play') return;
+    const pi = S.turn;
+    if (P(pi).human) return;
+    const tok = S.token;
+    const me = P(0);
+    const wait = (!me.out && me.hand.length === 1 && !me.said) ? 3000 : BOT_DELAY;
+    setTimeout(() => {
+      if (tok !== S.token || S.phase !== 'play' || S.turn !== pi) return;
+      checkOneCard();
+      botMove(pi);
+    }, wait);
+  }
+
+  // ---------- computer opponent ----------
+  function botSuit(pi) {
+    const counts = {};
+    P(pi).hand.forEach(h => { if (h.rank !== 'Q') counts[h.suit] = (counts[h.suit] || 0) + 1; });
+    let best = S.suit, bc = 0;
+    for (const s of SUITS) if ((counts[s.id] || 0) > bc) { bc = counts[s.id]; best = s.id; }
+    return best;
+  }
+  function botChoose(pi, cards) {
+    const hand = P(pi).hand;
+    const score = c => {
+      if (c.rank === 'Q') return -50;
+      if (c.rank === '8') return hand.some(h => h !== c && h.suit === c.suit) ? 5 : -40;
+      if (isKS(c)) return 40;
+      if (c.rank === '6' || c.rank === '7') return 30;
+      if (c.rank === 'A') return 25;
+      return { '9': 1, '10': 10, 'J': 2, 'K': 4 }[c.rank] || 0;
+    };
+    return cards.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+  function botMove(pi) {
+    if (S.cover === pi) {
+      let opts = legalCards(pi);
+      let guard = 40;
+      while (!opts.length && guard--) {
+        const got = draw(pi, 1);
+        if (!got.length) break;
+        log(P(pi).name + ' yopish uchun karta oldi.');
+        opts = legalCards(pi);
+      }
+      if (opts.length) return play(pi, botChoose(pi, opts));
+      S.cover = null;
+      log(P(pi).name + ' 8 ni yopa olmadi: koloda bo‘sh.');
+      return advance(pi);
+    }
+    if (S.pending) {
+      const opts = legalCards(pi);
+      if (opts.length) return play(pi, opts[0]);
+      return takePenalty(pi);
+    }
+    const opts = legalCards(pi);
+    if (opts.length) return play(pi, botChoose(pi, opts));
+    const got = draw(pi, 1);
+    if (got.length) {
+      log(P(pi).name + ' kolodadan karta oldi.');
+      S.drawnKey = got[0].key;
+      if (legal(pi, got[0])) return play(pi, got[0]);
+    }
+    S.drawnKey = null;
+    log(P(pi).name + ' o‘tkazdi.');
+    advance(pi);
+  }
+
+  // ---------- human actions ----------
+  function humanPlay(c) {
+    if (!legal(0, c)) return;
+    play(0, c);
+  }
+  function humanDraw() {
+    if (S.phase !== 'play' || S.turn !== 0) return;
+    if (S.cover === 0) {
+      const got = draw(0, 1);
+      if (!got.length) { S.cover = null; log('Siz 8 ni yopa olmadingiz: koloda bo‘sh.'); return advance(0); }
+      log('Siz yopish uchun karta oldingiz.');
+      return render();
+    }
+    if (S.pending) return takePenalty(0);
+    if (S.drawnKey) return;
+    const got = draw(0, 1);
+    if (!got.length) { log('Siz o‘tkazdingiz.'); return advance(0); }
+    log('Siz kolodadan karta oldingiz.');
+    S.drawnKey = got[0].key;
+    if (legalCards(0).length) return render();
+    render();
+    const tok = S.token;
+    setTimeout(() => { if (tok === S.token && S.turn === 0 && S.phase === 'play') { S.drawnKey = null; log('Siz o‘tkazdingiz.'); advance(0); } }, 700);
+  }
+  function humanPass() {
+    if (S.phase !== 'play' || S.turn !== 0 || !S.drawnKey) return;
+    S.drawnKey = null;
+    log('Siz o‘tkazdingiz.');
+    advance(0);
+  }
+
+  // ---------- rendering ----------
+  function cardEl(c) {
+    const el = document.createElement('div');
+    if (!c) { el.className = 'card back'; return el; }
+    const s = suitOf(c.suit), r = rankOf(c.rank);
+    el.className = 'card' + (s.red ? ' red' : '');
+    el.setAttribute('aria-label', cardName(c));
+    const corner = cls => '<div class="c ' + cls + '"><span class="r">' + r.label + '</span><span class="s">' + s.sym + '</span></div>';
+    const isFace = ['J', 'Q', 'K'].includes(c.rank);
+    el.innerHTML = corner('tl') + (isFace ? '<div class="face">' + r.label + '</div>' : '<div class="mid">' + s.sym + '</div>') + corner('br');
+    return el;
+  }
+
+  function statusText() {
+    if (S.phase === 'idle') return 'Raqiblar sonini tanlang va <b>Yangi o‘yin</b> tugmasini bosing.';
+    if (S.phase === 'gameover') return S.champion
+      ? 'O‘yin tugadi! G‘olib: <b>' + esc(S.champion) + '</b>.'
+      : 'O‘yin tugadi.';
+    if (S.phase === 'over') return '<b>' + esc(P(S.winner).name) + '</b> kartalarini tugatdi! Raund ' + S.round + ' natijasi pastda.';
+    if (S.phase === 'pick') return 'Belgini tanlang.';
+    const p = P(S.turn);
+    if (!p.human) return 'Navbat <b>' + esc(p.name) + '</b>da…';
+    if (S.cover === 0) return legalCards(0).length
+      ? 'Siz qo‘ygan 8 ni <b>' + suitOf(S.suit).name + ' ' + suitOf(S.suit).sym + '</b> yoki boshqa 8 bilan yoping.'
+      : 'Sizda ' + suitOf(S.suit).sym + ' ham, 8 ham yo‘q. Yopguncha kolodadan karta oling.';
+    if (S.pending) {
+      if (S.pending.rank === 'K') return '♠ karol! Siz <b>4 ta</b> karta olasiz va navbatni o‘tkazasiz.';
+      return legalCards(0).length
+        ? 'Sizga <b>' + S.pending.count + ' ta</b> karta jazo. ' + S.pending.rank + ' qo‘yib jazoni keyingisiga o‘tkazing yoki kartalarni oling.'
+        : 'Sizga <b>' + S.pending.count + ' ta</b> karta jazo. Kartalarni oling.';
+    }
+    if (S.drawnKey) return 'Karta oldingiz. Sariq ramkali kartalardan birini qo‘ying yoki o‘tkazing.';
+    return legalCards(0).length ? 'Navbat sizda. Sariq ramkali kartani bosing yoki kolodadan karta oling.' : 'Qo‘yadigan karta yo‘q. Kolodadan karta oling.';
+  }
+
+  function render() {
+    const ps = S.players;
+    document.getElementById('roundInfo').innerHTML = S.round ? 'Raund <b>' + S.round + '</b>' : '';
+
+    const opps = document.getElementById('opps');
+    opps.innerHTML = '';
+    ps.forEach((p, i) => {
+      if (p.human) return;
+      const seat = document.createElement('div');
+      seat.className = 'seat' + (S.phase === 'play' && S.turn === i ? ' turn' : '') + (p.out ? ' out' : '');
+      const head = document.createElement('div');
+      head.className = 'seat-head';
+      head.innerHTML = '<div class="avatar">K' + i + '</div><div class="seat-name"></div>' + (S.dealer === i ? '<span class="chip">Tarqatuvchi</span>' : '');
+      head.querySelector('.seat-name').textContent = p.name;
+      const fan = document.createElement('div');
+      fan.className = 'fan';
+      p.hand.forEach(() => fan.appendChild(cardEl(null)));
+      const foot = document.createElement('div');
+      foot.className = 'seat-foot';
+      foot.textContent = p.out ? 'O‘yindan chiqdi · ' + p.score + ' ochko' : p.hand.length + ' ta karta · ' + p.score + ' ochko';
+      seat.append(head, fan, foot);
+      opps.appendChild(seat);
+    });
+
+    const deckPile = document.getElementById('deckPile');
+    deckPile.innerHTML = '';
+    if (S.deck.length) {
+      if (S.deck.length > 1) { const a = cardEl(null); a.classList.add('under'); deckPile.appendChild(a); }
+      deckPile.appendChild(cardEl(null));
+    }
+    document.getElementById('deckLabel').textContent = 'Koloda · ' + S.deck.length;
+
+    const disc = document.getElementById('discardPile');
+    disc.innerHTML = '';
+    if (top()) {
+      if (S.discard.length > 1) { const u = cardEl(S.discard[S.discard.length - 2]); u.classList.add('under'); disc.appendChild(u); }
+      const t = cardEl(top());
+      if (S.landed) t.classList.add('landed');
+      disc.appendChild(t);
+    }
+    S.landed = false;
+
+    const sn = document.getElementById('suitNow');
+    if (S.suit) {
+      const s = suitOf(S.suit);
+      sn.hidden = false;
+      sn.innerHTML = '<div class="big" style="color:' + (s.red ? 'var(--red)' : 'var(--ink)') + '">' + s.sym + '</div><div class="txt">Hozirgi belgi<b>' + s.name + '</b></div>';
+    } else sn.hidden = true;
+
+    const pen = document.getElementById('penalty');
+    pen.hidden = !S.pending;
+    if (S.pending) pen.textContent = 'Jazo: ' + S.pending.count + ' ta karta';
+
+    document.getElementById('msg').innerHTML = statusText();
+
+    const res = document.getElementById('result');
+    res.hidden = !S.result || (S.phase !== 'over' && S.phase !== 'gameover');
+    if (!res.hidden) {
+      res.innerHTML = '<h3>Raund ' + S.round + ' natijasi</h3><table><thead><tr><th>O‘yinchi</th><th>Qo‘ldagi kartalar</th><th class="num">Ochko</th><th class="num">Jami</th></tr></thead><tbody></tbody></table>';
+      const tb = res.querySelector('tbody');
+      S.result.forEach(r => {
+        const tr = document.createElement('tr');
+        if (r.out) tr.className = 'out';
+        if (r.winner) tr.className = 'win';
+        const name = document.createElement('td');
+        name.textContent = r.name;
+        const cards = document.createElement('td');
+        cards.className = 'cards';
+        if (r.hand.length) {
+          r.hand.forEach((c, k) => {
+            const sp = document.createElement('span');
+            sp.textContent = (k ? ', ' : '') + rankOf(c.rank).label + suitOf(c.suit).sym;
+            if (suitOf(c.suit).red) sp.className = 'rd';
+            cards.appendChild(sp);
+          });
+        } else cards.appendChild(document.createTextNode('—'));
+        r.notes.forEach(n => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = n; cards.appendChild(t); });
+        const pts = document.createElement('td');
+        pts.className = 'num';
+        pts.textContent = (r.pts > 0 ? '+' : '') + r.pts;
+        const tot = document.createElement('td');
+        tot.className = 'num';
+        tot.textContent = r.before + ' → ' + r.after;
+        tr.append(name, cards, pts, tot);
+        tb.appendChild(tr);
+      });
+    }
+
+    const pw = document.getElementById('pickerWrap');
+    pw.hidden = S.phase !== 'pick';
+    if (S.phase === 'pick') {
+      const pk = document.getElementById('picker');
+      pk.innerHTML = '';
+      SUITS.forEach(s => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = s.red ? 'red' : '';
+        b.textContent = s.sym;
+        b.setAttribute('aria-label', s.name);
+        b.addEventListener('click', () => {
+          S.suit = s.id;
+          S.phase = 'play';
+          log('Siz belgini ' + s.name + ' ' + s.sym + ' qildingiz.');
+          advance(S.turn);
+        });
+        pk.appendChild(b);
+      });
+    }
+
+    const me = ps[0];
+    const myTurn = S.phase === 'play' && S.turn === 0;
+    document.getElementById('meHead').innerHTML = '<div class="avatar">' + esc(me.name.charAt(0).toUpperCase()) + '</div><div class="seat-name">' + esc(me.name) + ' · ' + (me.out ? 'o‘yindan chiqdingiz' : me.hand.length + ' ta karta') + '</div>'
+      + (S.dealer === 0 && S.round ? '<span class="chip">Tarqatuvchi</span>' : '')
+      + (myTurn ? '<span class="chip">Navbat sizda</span>' : '');
+    const hand = document.getElementById('hand');
+    hand.innerHTML = '';
+    me.hand.forEach(c => {
+      const el = cardEl(c);
+      const ok = legal(0, c);
+      if (myTurn) el.classList.add(ok ? 'ok' : 'no');
+      if (S.drawnKey === c.key && myTurn) el.classList.add('fresh');
+      if (ok) {
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.addEventListener('click', () => humanPlay(c));
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); humanPlay(c); } });
+      }
+      hand.appendChild(el);
+    });
+
+    const act = document.getElementById('actions');
+    act.innerHTML = '';
+    const btn = (label, fn, cls, disabled) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = label; b.disabled = !!disabled;
+      b.addEventListener('click', fn); act.appendChild(b);
+    };
+    if (myTurn) {
+      if (S.cover === 0) btn('Karta olish', humanDraw, 'ghost');
+      else if (S.pending) btn(S.pending.count + ' ta karta olish', humanDraw);
+      else if (S.drawnKey) btn('O‘tkazish', humanPass, 'ghost');
+      else btn('Karta olish', humanDraw, 'ghost');
+    }
+    if ((S.phase === 'play' || S.phase === 'pick') && !me.out) {
+      btn('Menda bir karta qoldi!', () => sayOne(0), 'one', !(me.hand.length === 1 && !me.said));
+    }
+    if (S.phase === 'over') {
+      btn('Keyingi raund', () => { deal(); });
+      if (S.players.length < 6) btn('Raqib qo‘shish', addPlayer, 'ghost');
+    } else if (S.phase === 'gameover') {
+      btn('Yangi o‘yin', newGame);
+    }
+
+    const lg = document.getElementById('log');
+    lg.innerHTML = '';
+    S.log.slice(0, 30).forEach(t => { const li = document.createElement('li'); li.textContent = t; lg.appendChild(li); });
+
+    const sc = document.getElementById('scores');
+    sc.innerHTML = '';
+    ps.forEach(p => {
+      const tr = document.createElement('tr');
+      if (p.out) tr.className = 'out';
+      const td1 = document.createElement('td');
+      td1.textContent = p.name;
+      const bar = document.createElement('div');
+      bar.className = 'bar108';
+      bar.innerHTML = '<i style="width:' + Math.max(0, Math.min(100, p.score / 108 * 100)) + '%"></i>';
+      td1.appendChild(bar);
+      const td2 = document.createElement('td');
+      td2.textContent = p.score;
+      tr.append(td1, td2);
+      sc.appendChild(tr);
+    });
+  }
+
+  function addPlayer() {
+    if (S.phase !== 'over' || S.players.length >= 6) return;
+    const max = Math.max(...active().map(p => p.score));
+    const num = S.players.filter(p => !p.human).length + 1;
+    const p = { name: 'Kompyuter ' + num, human: false, hand: [], score: max };
+    S.players.push(p);
+    log(p.name + ' o‘yinga qo‘shildi va ' + max + ' ochko bilan boshlaydi.');
+    render();
+  }
+
+  const setup = { name: '', opps: 3 };
+
+  function newGame() {
+    S.token++;
+    S.round = 0;
+    S.log = [];
+    S.phase = 'idle';
+    S.players = [{ name: setup.name, human: true, hand: [], score: 0 }];
+    for (let i = 1; i <= setup.opps; i++) S.players.push({ name: 'Kompyuter ' + i, human: false, hand: [], score: 0 });
+    deal();
+  }
+
+  function show(id) {
+    ['screenName', 'screenRules', 'screenGame'].forEach(s => { document.getElementById(s).hidden = s !== id; });
+    window.scrollTo(0, 0);
+  }
+
+  const nameInput = document.getElementById('playerName');
+  try { const saved = localStorage.getItem('game108.name'); if (saved) nameInput.value = saved; } catch (e) {}
+
+  document.getElementById('nameForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = nameInput.value.replace(/\s+/g, ' ').trim().slice(0, 20);
+    const err = document.getElementById('nameErr');
+    if (!name) { err.hidden = false; nameInput.focus(); return; }
+    err.hidden = true;
+    setup.name = name;
+    setup.opps = parseInt(document.getElementById('oppCount').value, 10) || 3;
+    try { localStorage.setItem('game108.name', name); } catch (e2) {}
+    show('screenRules');
+    document.getElementById('rulesOk').focus();
+  });
+  document.getElementById('rulesBack').addEventListener('click', () => { show('screenName'); nameInput.focus(); });
+  document.getElementById('rulesOk').addEventListener('click', () => { show('screenGame'); newGame(); });
+  document.getElementById('dealBtn').addEventListener('click', () => { S.token++; show('screenName'); nameInput.focus(); });
+})();
+</script>
+
+<script>
+(function () {
+  try {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg) return;
+    tg.ready();
+    tg.expand();
+    if (tg.setHeaderColor) tg.setHeaderColor('#0C3229');
+    if (tg.setBackgroundColor) tg.setBackgroundColor('#0C3229');
+    var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    var inp = document.getElementById('playerName');
+    if (u && inp && !inp.value) inp.value = String(u.first_name || '').slice(0, 20);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
