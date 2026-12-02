@@ -26,7 +26,7 @@
   --heart: #E2475B;
   --font-display: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
   --font-body: 'Inter', 'Segoe UI', Arial, sans-serif;
-  --ch: clamp(60px, 22vh, 124px);
+  --ch: clamp(60px, 22vmin, 124px);
   --cw: calc(var(--ch) * 0.7);
   --st: max(env(safe-area-inset-top, 0px), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)));
   color-scheme: dark;
@@ -96,16 +96,21 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .ibtn { background: rgba(0,0,0,.25); border: 1px solid var(--felt-line); color: var(--text); border-radius: 8px; padding: 4px 9px; font-size: 12px; }
 
 .opps { display: flex; justify-content: center; gap: 8px; overflow-x: auto; min-height: 50px; padding: 2px; scrollbar-width: none; }
-.seat { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: rgba(0,0,0,.22); border: 1px solid var(--felt-line); flex: none; }
+.seat { display: flex; align-items: center; gap: 5px; padding: 3px 10px 3px 3px; border-radius: 999px; background: rgba(0,0,0,.22); border: 1px solid var(--felt-line); flex: 0 1 auto; min-width: 0; }
+.seat > div:last-child { min-width: 0; }
+.opps.many .avatar { width: 32px; height: 32px; font-size: 15px; }
+.opps.many .heart { width: 26px; height: 32px; font-size: 21px; }
+.opps.many .seat-name { max-width: 64px; }
 .seat.turn { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,180,76,.35); }
 .seat.out { opacity: .45; }
-.av { position: relative; width: 38px; height: 38px; flex: none; }
-.avatar { width: 38px; height: 38px; border-radius: 50%; background: #2B6B5A; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--text); border: 2px solid rgba(255,255,255,.18); }
-.heart { position: absolute; right: -8px; bottom: -6px; width: 24px; height: 24px; display: grid; place-items: center; font-size: 15px; color: var(--heart); cursor: pointer; text-shadow: 0 1px 2px rgba(0,0,0,.6); touch-action: manipulation; }
-.heart i { font-style: normal; display: block; }
+.av { position: relative; display: flex; align-items: center; gap: 2px; flex: none; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; background: #2B6B5A; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--text); border: 2px solid rgba(255,255,255,.18); flex: none; }
+.heart { width: 34px; height: 38px; display: grid; place-items: center; font-size: 26px; line-height: 1; color: var(--heart); cursor: pointer; text-shadow: 0 1px 3px rgba(0,0,0,.6); touch-action: manipulation; background: none; border: 0; padding: 0; flex: none; }
+.heart i { font-style: normal; display: block; transition: transform .12s; }
+.heart.tap i { transform: scale(1.35); }
 .game.beating .heart i { animation: beat .55s ease-in-out infinite; }
 @keyframes beat { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.9); } 60% { transform: scale(1.15); } }
-.poke { position: absolute; left: 50%; top: -6px; pointer-events: none; display: flex; flex-direction: column; align-items: center; animation: poke 1.4s ease-out both; z-index: 5; }
+.poke { position: absolute; left: 19px; top: -6px; pointer-events: none; display: flex; flex-direction: column; align-items: center; animation: poke 1.4s ease-out both; z-index: 5; }
 .poke .say { font-size: 11px; font-weight: 700; background: var(--gold); color: #2A1D08; padding: 1px 6px; border-radius: 99px; white-space: nowrap; margin-top: 2px; }
 @keyframes poke { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6) rotate(-20deg); } 25% { opacity: 1; transform: translate(-50%, -18px) scale(1.15) rotate(8deg); } 80% { opacity: 1; transform: translate(-50%, -22px) scale(1) rotate(0); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(.9); } }
 .mini { width: 10px; height: 14px; border-radius: 2px; background: repeating-linear-gradient(45deg, var(--back-a) 0 3px, var(--back-b) 3px 6px); border: 1px solid var(--paper); display: inline-block; flex: none; }
@@ -127,7 +132,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .suit .big { width: 30px; height: 30px; border-radius: 8px; background: var(--paper); display: grid; place-items: center; font-size: 20px; line-height: 1; }
 .penalty { background: var(--red); color: #fff; font-weight: 700; border-radius: 8px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
 .center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 0; }
-.pile { position: relative; width: calc(var(--cw) * 2.4); height: calc(var(--ch) * 1.22); flex: none; }
+.pile { position: relative; width: calc(var(--cw) * 3); height: calc(var(--ch) * 1.35); flex: none; }
 .pile .pc { position: absolute; left: 50%; top: 50%; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); margin-top: calc(var(--ch) / -2); }
 .pile .pc .card { width: 100%; height: 100%; }
 .msg { font-size: 12px; line-height: 1.35; text-align: center; background: rgba(0,0,0,.28); border-radius: 10px; padding: 4px 10px; max-width: 100%; }
@@ -203,11 +208,21 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .sheet-rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; font-size: 13px; }
 .sheet-rules b { color: var(--gold); }
 
-.rotate { position: absolute; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(4,18,14,.9); text-align: center; padding: 24px; }
-.rotate .ph { width: 44px; height: 72px; border: 3px solid var(--gold); border-radius: 9px; margin: 0 auto 16px; animation: turn 2.2s ease-in-out infinite; }
-@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-.rotate p { margin: 0 0 14px; font-size: 16px; line-height: 1.4; }
-@media (orientation: portrait) { .game:not(.portrait-ok) .rotate { display: grid; } }
+/* Phone held upright: turn the whole table sideways so it always plays in landscape. */
+@media (orientation: portrait) {
+  .game {
+    inset: auto;
+    top: 0;
+    left: 100vw;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: top left;
+    transform: rotate(90deg);
+    padding: 8px max(10px, env(safe-area-inset-bottom, 0px)) 8px calc(var(--st) + 6px);
+  }
+}
+.game .overlay, .game .banner { position: absolute; }
 
 .banner { position: fixed; inset: 0; display: grid; place-items: center; z-index: 60; pointer-events: none; padding: 16px; }
 .banner > div { background: rgba(12,50,41,.95); border: 3px solid var(--gold); border-radius: 22px; padding: 22px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.55); max-width: 92vw; animation: pop .35s ease-out both; }
@@ -218,7 +233,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 @keyframes pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .landed, .poke, .banner > div, .rotate .ph { animation: none; }
+  .landed, .poke, .banner > div { animation: none; }
   .game.beating .heart i { animation-duration: 1.4s; }
 }
 </style>
@@ -299,7 +314,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     <span class="logo">108</span>
     <span class="info" id="roundInfo"></span>
     <button class="ibtn" type="button" id="btnScores">Hisob</button>
-    <button class="ibtn" type="button" id="btnLog">Yurishlar</button>
     <button class="ibtn" type="button" id="btnRules">Qoidalar</button>
     <button class="ibtn" type="button" id="dealBtn">Chiqish</button>
   </div>
@@ -321,14 +335,6 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     <div class="me" id="meBox"></div>
     <div class="hand" id="hand" aria-label="Sizning kartalaringiz"></div>
   </div>
-  <div class="rotate">
-    <div>
-      <div class="ph"></div>
-      <p>O‘yin uchun telefonni yonboshlab ushlang.</p>
-      <button class="btn ghost" type="button" id="portraitOk">Shunday davom etish</button>
-    </div>
-  </div>
-</div>
 
 <div class="overlay" id="pickerWrap" hidden>
   <div class="panel" style="width:auto">
@@ -356,6 +362,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 </div>
 
 <div class="banner" id="banner" hidden role="status" aria-live="assertive"><div><div class="who" id="bannerWho"></div><div class="what" id="bannerWhat"></div></div></div>
+</div>
 
 <script>
 (function () {
@@ -448,7 +455,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   function nudge(i) {
     if (i === 0 || !P(i)) return;
     if (S.online) { onlineSend({ t: 'nudge', to: P(i).id }); return; }
-    if ((S.phase === 'play' || S.phase === 'pick') && S.turn === i) poke(i);
+    if ((S.phase === 'play' || S.phase === 'pick') && !P(i).out) poke(i);
   }
 
   // ---------- local engine (playing against the computer) ----------
@@ -737,16 +744,20 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     const a = document.createElement('div');
     a.className = 'avatar';
     a.textContent = (p.name || '?').charAt(0).toUpperCase();
-    const h = document.createElement('span');
+    const h = document.createElement('button');
+    h.type = 'button';
     h.className = 'heart';
-    h.setAttribute('role', 'button');
     h.setAttribute('aria-label', p.name + ': ikki marta bossangiz “Davay!” deysiz');
     h.innerHTML = '<i>♥</i>';
-    h.addEventListener('pointerup', e => {
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault();
       e.stopPropagation();
+      h.classList.add('tap');
+      setTimeout(() => h.classList.remove('tap'), 140);
       const now = Date.now();
-      if (now - (lastTap[i] || 0) < 380) { lastTap[i] = 0; nudge(i); } else lastTap[i] = now;
+      if (now - (lastTap[i] || 0) < 450) { lastTap[i] = 0; nudge(i); } else lastTap[i] = now;
     });
+    h.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nudge(i); } });
     av.append(a, h);
     if ((S.pokes[i] || 0) > Date.now()) {
       const pk = document.createElement('div');
@@ -801,6 +812,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     // opponents
     const opps = $('opps');
     opps.innerHTML = '';
+    opps.classList.toggle('many', S.players.length > 4);
     S.players.forEach((p, i) => {
       if (i === 0) return;
       const seat = document.createElement('div');
@@ -859,9 +871,11 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     const last = S.discard.slice(-5);
     last.forEach((c, k) => {
       const h = hashKey(c.key);
-      const rot = (h % 56) - 28;
-      const dx = ((h >> 5) % 36) - 18;
-      const dy = ((h >> 10) % 22) - 11;
+      // each card keeps its own random spot, so the pile looks thrown, not stacked
+      const R = Math.max(30, Math.round(pile.clientWidth * 0.3));
+      const rot = (h % 70) - 35;
+      const dx = ((h >> 5) % (2 * R + 1)) - R;
+      const dy = ((h >> 11) % 33) - 16;
       const w = document.createElement('div');
       w.className = 'pc';
       w.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg)';
@@ -1087,11 +1101,9 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     }
   }
   $('btnScores').addEventListener('click', () => { S.sheet = 'scores'; renderSheet(); });
-  $('btnLog').addEventListener('click', () => { S.sheet = 'log'; renderSheet(); });
   $('btnRules').addEventListener('click', () => { S.sheet = 'rules'; renderSheet(); });
   $('sheetClose').addEventListener('click', () => { S.sheet = null; renderSheet(); });
   $('roundClose').addEventListener('click', () => { S.roundHidden = true; renderRound(); });
-  $('portraitOk').addEventListener('click', () => $('screenGame').classList.add('portrait-ok'));
 
   function tickTimers() {
     const left = Math.max(0, Math.ceil(((S.deadline || 0) - Date.now()) / 1000));
