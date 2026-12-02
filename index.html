@@ -408,6 +408,12 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   }
   function dname(p) { return p ? nameOf(p.name, p.bot) : ''; }
   function flagEl(code) {
+    if (code === 'uz') {
+      const w = document.createElement('span');
+      w.className = 'flag';
+      w.innerHTML = '<svg viewBox="0 0 60 40" width="40" height="27" aria-hidden="true"><rect width="60" height="40" fill="#1EB53A"/><rect width="60" height="27" fill="#fff"/><rect width="60" height="13" fill="#0099B5"/><rect y="13" width="60" height="1.2" fill="#CE1126"/><rect y="26" width="60" height="1.2" fill="#CE1126"/><circle cx="9" cy="6.5" r="4" fill="#fff"/><circle cx="10.6" cy="6.5" r="3.4" fill="#0099B5"/><g fill="#fff"><circle cx="17" cy="4" r="1"/><circle cx="21" cy="4" r="1"/><circle cx="25" cy="4" r="1"/><circle cx="19" cy="8" r="1"/><circle cx="23" cy="8" r="1"/></g></svg>';
+      return w;
+    }
     const img = document.createElement('img');
     img.className = 'flag';
     img.src = code === 'kaa' ? 'flag-kaa.png' : 'https://flagcdn.com/w80/' + code + '.png';
