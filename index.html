@@ -155,8 +155,8 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .deck .card { position: absolute; inset: 0; width: 100%; height: 100%; }
 .deck .card:first-child { transform: translate(-3px, -3px) rotate(-5deg); }
 .small { font-size: 11px; color: var(--muted); }
-.suit { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
-.suit .big { width: 30px; height: 30px; border-radius: 8px; background: var(--paper); display: grid; place-items: center; font-size: 20px; line-height: 1; }
+.suit { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--text); }
+.suit .big { width: 60px; height: 60px; border-radius: 14px; background: var(--paper); display: grid; place-items: center; font-size: 44px; line-height: 1; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
 .penalty { background: var(--red); color: #fff; font-weight: 700; border-radius: 8px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
 .center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 0; }
 .pile { --ch: clamp(74px, 28vmin, 150px); --cw: calc(var(--ch) * 0.7); position: relative; width: min(100%, calc(var(--cw) * 2.8)); height: calc(var(--ch) * 1.3); flex: none; }
@@ -169,7 +169,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .one-slot .btn { padding: 12px 20px; font-size: 16px; font-weight: 700; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
 /* your hand: cards fill rows under the "Bir karta qoldi" button; extra rows overlap so everything fits */
 .hand { --ch: clamp(54px, 19vmin, 112px); --cw: calc(var(--ch) * 0.7); position: relative; flex: 1; min-height: 0; padding-top: 4px; }
-.hand .card { position: absolute; transition: transform .12s ease, filter .12s; }
+.hand .card { position: absolute; transition: transform .12s ease; }
 
 .bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 52px; }
 .bottom .acts { justify-self: start; }
@@ -180,13 +180,20 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .me .seat-meta { font-size: 12px; }
 .me .avatar { width: 48px; height: 48px; font-size: 22px; }
 .me .heart { width: 54px; height: 52px; font-size: 44px; }
+.me-wrap { display: flex; align-items: center; gap: 8px; }
+.emos { display: flex; gap: 4px; }
+.emos button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--felt-line); background: rgba(0,0,0,.22); font-size: 22px; line-height: 1; padding: 0; display: grid; place-items: center; touch-action: manipulation; }
+.emos button:active { transform: scale(.88); }
+.emo { position: absolute; left: 19px; bottom: 100%; font-size: 44px; line-height: 1; pointer-events: none; z-index: 6; animation: emo 2.6s ease-out both; text-shadow: 0 3px 8px rgba(0,0,0,.45); }
+@keyframes emo { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.3); } 15% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 25% { transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -26px) scale(.9); } }
 .me .tags { display: flex; gap: 3px; }
 .acts { display: flex; align-items: center; gap: 8px; flex: none; }
 .acts .btn { padding: 9px 12px; font-size: 13px; }
 .acts .tmr { font-size: 14px; }
 .hand .card.ok { cursor: pointer; box-shadow: 0 0 0 2px var(--gold), 0 3px 8px rgba(0,0,0,.4); }
 .hand .card.ok:hover { transform: translateY(-10px); }
-.hand .card.no { filter: brightness(.72); }
+.hand .card.no::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(0,0,0,.3); pointer-events: none; }
+.pile, .hand, .opps { contain: layout style; }
 .hand .card.fresh { transform: translateY(-8px); }
 
 /* cards */
@@ -383,7 +390,10 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   </div>
   <div class="bottom">
     <div class="acts" id="acts"></div>
-    <div class="me" id="meBox"></div>
+    <div class="me-wrap">
+      <div class="me" id="meBox"></div>
+      <div class="emos" id="emos"></div>
+    </div>
     <div class="one-slot" id="oneSlot"></div>
   </div>
 
@@ -573,6 +583,36 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     setTimeout(render, 1600);
     if (i === 0) haptic('rigid');
   }
+  const EMOJI = ['😂', '😭', '😎'];
+  S.emos = {};
+  function showEmoji(i, e) {
+    if (!P(i) || !EMOJI[e]) return;
+    S.emos[i] = { e, until: Date.now() + 2600 };
+    render();
+    clearTimeout(showEmoji['t' + i]);
+    showEmoji['t' + i] = setTimeout(render, 2650);
+  }
+  let lastEmo = 0;
+  function sendEmoji(e) {
+    const now = Date.now();
+    if (now - lastEmo < 900) return;
+    lastEmo = now;
+    if (S.online) { onlineSend({ t: 'emoji', e }); return; }
+    showEmoji(0, e);
+    // the computer players sometimes answer
+    const bots = S.players.map((p, i) => i).filter(i => i > 0 && !P(i).out);
+    if (bots.length && Math.random() < 0.5) {
+      const b = bots[Math.floor(Math.random() * bots.length)];
+      setTimeout(() => showEmoji(b, Math.floor(Math.random() * EMOJI.length)), 700 + Math.random() * 900);
+    }
+  }
+  EMOJI.forEach((ch, e) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = ch;
+    b.addEventListener('click', () => sendEmoji(e));
+    $('emos').appendChild(b);
+  });
   function haptic(kind) {
     try { const tg = window.Telegram && window.Telegram.WebApp; if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(kind); } catch (e) {}
   }
@@ -794,7 +834,21 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   function humanPlay(c, el) {
     if (!legal(0, c)) return;
     if (el) { S.fromRect = el.getBoundingClientRect(); S.fromAt = Date.now(); }
-    if (S.online) { onlineSend({ t: 'play', key: c.key }); return; }
+    if (S.online) {
+      if (S.busy) return;
+      onlineSend({ t: 'play', key: c.key });
+      // show the card on the table right away instead of waiting for the server
+      S.busy = true;
+      const h = P(0).hand, ix = h.indexOf(c);
+      if (ix >= 0) h.splice(ix, 1);
+      S.discard = S.discard.concat([c]);
+      S.landed = true;
+      S.lastBy = 0;
+      render();
+      clearTimeout(humanPlay.t);
+      humanPlay.t = setTimeout(() => { if (S.busy && online.state) { S.busy = false; applyView(online.state); } }, 3000);
+      return;
+    }
     play(0, c);
   }
   function humanDraw() {
@@ -861,6 +915,14 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     });
     h.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nudge(i); } });
     av.append(a, h);
+    const em = S.emos[i];
+    if (em && em.until > Date.now()) {
+      const d = document.createElement('div');
+      d.className = 'emo';
+      d.textContent = EMOJI[em.e] || '';
+      d.style.animationDelay = -(2600 - (em.until - Date.now())) + 'ms';
+      av.appendChild(d);
+    }
     if ((S.pokes[i] || 0) > Date.now()) {
       const pk = document.createElement('div');
       pk.className = 'poke';
@@ -982,7 +1044,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     $('msg').innerHTML = statusText();
 
     const me = P(0);
-    const myTurn = S.phase === 'play' && S.turn === 0;
+    const myTurn = S.phase === 'play' && S.turn === 0 && !S.busy;
     const mkBtn = (box, label, fn, cls, disabled) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -1098,6 +1160,9 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     const over = S.phase === 'over' || S.phase === 'gameover';
     S.landed = false;
     if (!anim && Date.now() < slamUntil) return; // let the final slam finish
+    const sig = S.discard.slice(-5).map(c => c.key).join() + '|' + over + '|' + pile.clientWidth + 'x' + pile.clientHeight;
+    if (!anim && sig === renderPile.sig) return;
+    renderPile.sig = sig;
     pile.innerHTML = '';
     const last = S.discard.slice(-5);
     const R = Math.max(30, Math.round(pile.clientWidth * 0.3));
@@ -1403,6 +1468,9 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
         }
       } else if (m.t === 'banner') {
         showBanner(nameOf(m.who, m.bot), String(m.kind || 'one'), !!m.fine);
+      } else if (m.t === 'emoji') {
+        const i = S.players.findIndex(p => p.id === m.from);
+        if (i >= 0) showEmoji(i, m.e | 0);
       } else if (m.t === 'hearts') {
         beatHearts();
       } else if (m.t === 'nudge') {
@@ -1460,6 +1528,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 
   // the server sends seats in its own order; rotate them so you always sit at seat 0
   function applyView(v) {
+    S.busy = false;
     const n = v.players.length;
     const me = v.you;
     if (me < 0 || !n) return;
