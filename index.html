@@ -123,7 +123,20 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .tmr { font-size: 11px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
 
 .mid { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; align-items: stretch; min-height: 0; }
-.left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.left { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; min-height: 0; }
+.left-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.deck-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 14px; }
+.deck-stack { position: relative; }
+.deck-stack .deck { cursor: default; }
+.deck-stack.can .deck { cursor: pointer; }
+.draw-slot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; }
+.draw-slot .btn { padding: 8px 10px; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+.draw-slot .btn:disabled { opacity: .55; }
+.pile .pc { will-change: transform; }
+.mid.shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); } 30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); } }
+.ring { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid var(--gold); pointer-events: none; animation: ring .6s ease-out both; z-index: 4; }
+@keyframes ring { from { opacity: .95; transform: scale(.4); } to { opacity: 0; transform: scale(7); } }
 .deck { position: relative; width: var(--cw); height: var(--ch); }
 .deck .card { position: absolute; inset: 0; width: 100%; height: 100%; }
 .deck .card:first-child { transform: translate(-3px, -3px) rotate(-5deg); }
@@ -237,7 +250,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 @keyframes pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .landed, .poke, .banner > div { animation: none; }
+  .landed, .poke, .banner > div, .mid.shake, .ring { animation: none; }
   .game.beating .heart i { animation-duration: 1.4s; }
 }
 
@@ -329,10 +342,17 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   <div class="opps" id="opps"></div>
   <div class="mid">
     <div class="left">
-      <div class="deck" id="deckPile"></div>
-      <div class="small" id="deckCount"></div>
-      <div class="suit" id="suitNow"></div>
-      <div class="penalty" id="penalty" hidden></div>
+      <div class="left-top">
+        <div class="suit" id="suitNow"></div>
+        <div class="penalty" id="penalty" hidden></div>
+      </div>
+      <div class="deck-wrap">
+        <div class="deck-stack" id="deckStack">
+          <div class="deck" id="deckPile"></div>
+          <div class="draw-slot" id="drawSlot"></div>
+        </div>
+        <div class="small" id="deckCount"></div>
+      </div>
     </div>
     <div class="center">
       <div class="pile" id="pile"></div>
@@ -598,6 +618,8 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     }
     const first = S.deck.pop();
     S.discard.push(first);
+    S.landed = true;
+    S.lastBy = -1;
     S.suit = first.suit;
     S.phase = 'play';
     afterPlay(S.dealer, first, true);
@@ -609,6 +631,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.suit = card.suit;
     S.drawnKey = null;
     S.landed = true;
+    S.lastBy = pi;
     if (hand.length === 1) { P(pi).said = false; if (!P(pi).human) sayOne(pi); }
     afterPlay(pi, card, false);
   }
@@ -749,8 +772,9 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   }
 
   // ---------- your actions ----------
-  function humanPlay(c) {
+  function humanPlay(c, el) {
     if (!legal(0, c)) return;
+    if (el) { S.fromRect = el.getBoundingClientRect(); S.fromAt = Date.now(); }
     if (S.online) { onlineSend({ t: 'play', key: c.key }); return; }
     play(0, c);
   }
@@ -923,25 +947,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     pen.hidden = !S.pending;
     if (S.pending) pen.textContent = t('penalty', { n: S.pending.count });
 
-    // discard pile: the last five cards, each in its own random spot
-    const pile = $('pile');
-    pile.innerHTML = '';
-    const last = S.discard.slice(-5);
-    last.forEach((c, k) => {
-      const h = hashKey(c.key);
-      const R = Math.max(30, Math.round(pile.clientWidth * 0.3));
-      const rot = (h % 70) - 35;
-      const dx = ((h >> 5) % (2 * R + 1)) - R;
-      const dy = ((h >> 11) % 33) - 16;
-      const w = document.createElement('div');
-      w.className = 'pc';
-      w.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg)';
-      const el = cardEl(c);
-      if (k === last.length - 1 && S.landed) el.classList.add('landed');
-      w.appendChild(el);
-      pile.appendChild(w);
-    });
-    S.landed = false;
+    renderPile();
     $('msg').innerHTML = statusText();
 
     const me = P(0);
@@ -963,9 +969,13 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     }
     const acts = $('acts');
     acts.innerHTML = '';
+    const drawSlot = $('drawSlot');
+    drawSlot.innerHTML = '';
+    const canDraw = myTurn && !S.pending && !S.drawnKey;
+    $('deckStack').classList.toggle('can', canDraw);
+    if (myTurn) mkBtn(drawSlot, t('draw'), humanDraw, '', !canDraw);
     if (myTurn) {
       if (S.online && S.deadline) acts.appendChild(timerEl());
-      mkBtn(acts, t('draw'), humanDraw, 'ghost', !!S.pending || !!S.drawnKey);
       if (S.pending) mkBtn(acts, t('takePenalty', { n: S.pending.count }), humanDraw, 'warn');
       if (S.drawnKey) mkBtn(acts, t('pass'), humanPass, 'ghost');
     }
@@ -999,8 +1009,8 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       if (ok) {
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
-        el.addEventListener('click', () => humanPlay(c));
-        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); humanPlay(c); } });
+        el.addEventListener('click', () => humanPlay(c, el));
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); humanPlay(c, el); } });
       }
       hand.appendChild(el);
     });
@@ -1032,6 +1042,97 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     tickTimers();
   }
 
+  // ---------- pile + throw animations ----------
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let slamUntil = 0;
+  // screen-space vector -> the table's own coordinates (the table is turned 90° on an upright phone)
+  function toLocal(sx, sy) {
+    return matchMedia('(orientation: portrait)').matches ? [sy, -sx] : [sx, sy];
+  }
+  function centerOf(r) { return [r.left + r.width / 2, r.top + r.height / 2]; }
+  function sourceRect(by) {
+    if (by === 0) {
+      if (S.fromRect && Date.now() - (S.fromAt || 0) < 4000) return S.fromRect;
+      return $('hand').getBoundingClientRect();
+    }
+    if (by > 0) {
+      const seat = $('opps').children[by - 1];
+      if (seat) return seat.getBoundingClientRect();
+    }
+    return $('deckPile').getBoundingClientRect();
+  }
+  function renderPile() {
+    const pile = $('pile');
+    const anim = S.landed && !reduceMotion;
+    const over = S.phase === 'over' || S.phase === 'gameover';
+    S.landed = false;
+    if (!anim && Date.now() < slamUntil) return; // let the final slam finish
+    pile.innerHTML = '';
+    const last = S.discard.slice(-5);
+    const R = Math.max(30, Math.round(pile.clientWidth * 0.3));
+    const midBox = pile.closest('.mid');
+    const MW = midBox.clientWidth, MH = midBox.clientHeight;
+    const slam = anim && over;
+    const scattered = over && !slam;
+    const items = last.map((c, k) => {
+      const h = hashKey(c.key);
+      const rot = (h % 70) - 35;
+      const dx = ((h >> 5) % (2 * R + 1)) - R;
+      const dy = ((h >> 11) % 33) - 16;
+      const fin = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg)';
+      // where it ends up after the final slam knocks the pile apart
+      const ang = (k * 72 + (h >> 3) % 50) * Math.PI / 180;
+      const far = 0.75 + ((h >> 9) % 25) / 100;
+      const sx = Math.round(Math.cos(ang) * MW * 0.36 * far), sy = Math.round(Math.sin(ang) * MH * 0.42 * far);
+      const spin = rot + (((h >> 7) % 2) ? 1 : -1) * (160 + (h >> 13) % 200);
+      const scat = 'translate(' + sx + 'px,' + sy + 'px) rotate(' + spin + 'deg)';
+      const isTop = k === last.length - 1;
+      const w = document.createElement('div');
+      w.className = 'pc';
+      w.style.transform = (scattered && !isTop) ? scat : fin;
+      w.appendChild(cardEl(c));
+      pile.appendChild(w);
+      return { w, fin, scat, isTop, dx, dy, rot };
+    });
+    if (!anim || !items.length) return;
+    const topI = items[items.length - 1];
+    const src = centerOf(sourceRect(S.lastBy));
+    const dst = centerOf(topI.w.getBoundingClientRect());
+    const [ox, oy] = toLocal(src[0] - dst[0], src[1] - dst[1]);
+    const from = 'translate(' + (topI.dx + ox) + 'px,' + (topI.dy + oy) + 'px) rotate(' + (topI.rot - 540) + 'deg) scale(.55)';
+    if (!slam) {
+      topI.w.animate([{ transform: from }, { transform: topI.fin }], { duration: 520, easing: 'cubic-bezier(.2,.75,.3,1)' });
+      return;
+    }
+    // last card of the round: flies up big, then smashes down and blows the pile apart
+    slamUntil = Date.now() + 2500;
+    const big = 'translate(' + topI.dx + 'px,' + (topI.dy - 10) + 'px) rotate(' + (topI.rot - 20) + 'deg) scale(2.3)';
+    topI.w.style.zIndex = 5;
+    const a = topI.w.animate([
+      { transform: from, offset: 0 },
+      { transform: big, offset: 0.62, easing: 'cubic-bezier(.7,0,1,.6)' },
+      { transform: topI.fin, offset: 1 }
+    ], { duration: 820, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    a.onfinish = () => {
+      const mid = document.querySelector('#screenGame .mid');
+      mid.classList.remove('shake'); void mid.offsetWidth; mid.classList.add('shake');
+      setTimeout(() => mid.classList.remove('shake'), 500);
+      const ring = document.createElement('div');
+      ring.className = 'ring';
+      ring.style.left = 'calc(50% + ' + topI.dx + 'px)';
+      ring.style.top = 'calc(50% + ' + topI.dy + 'px)';
+      pile.appendChild(ring);
+      setTimeout(() => ring.remove(), 650);
+      if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+      haptic('heavy');
+      items.forEach(it => {
+        if (it.isTop) return;
+        it.w.animate([{ transform: it.fin }, { transform: it.scat }], { duration: 700, easing: 'cubic-bezier(.15,.85,.3,1)' });
+        it.w.style.transform = it.scat;
+      });
+    };
+  }
+
   // your cards fill rows from the right, under the "one card" button; extra rows overlap
   function layoutHand() {
     const hand = $('hand');
@@ -1054,9 +1155,16 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     }
   }
   window.addEventListener('resize', layoutHand);
+  $('deckPile').addEventListener('click', () => { if ($('deckStack').classList.contains('can')) humanDraw(); });
 
   function renderRound() {
     const box = $('roundBox');
+    if (Date.now() < slamUntil) {
+      box.hidden = true;
+      clearTimeout(renderRound.t);
+      renderRound.t = setTimeout(renderRound, slamUntil - Date.now() + 30);
+      return;
+    }
     const showIt = (S.phase === 'over' || S.phase === 'gameover') && S.result && !S.roundHidden;
     box.hidden = !showIt;
     if (!showIt) return;
@@ -1334,6 +1442,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       };
     });
     const prevTop = top() ? top().key : null;
+    const prevTurn = S.turn, prevRound = S.round;
     S.online = true;
     S.token++;
     S.players = players;
@@ -1352,6 +1461,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.round = v.round;
     S.deadline = v.deadline ? Date.now() + (v.deadline - v.now) : 0;
     S.landed = !!(v.top && v.top.key !== prevTop);
+    if (S.landed) S.lastBy = (S.phase === 'over' || S.phase === 'gameover') && S.winner != null ? S.winner : (v.round !== prevRound || prevTurn < 0 ? -1 : prevTurn);
     render();
   }
 
