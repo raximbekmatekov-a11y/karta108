@@ -147,6 +147,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .draw-slot .btn { padding: 8px 10px; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
 .draw-slot .btn:disabled { opacity: .55; }
 .pile .pc { will-change: transform; }
+.deck-stack .flyer { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; will-change: transform; }
 .mid.shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97) both; }
 @keyframes shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); } 30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); } }
 .ring { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid var(--gold); pointer-events: none; animation: ring .6s ease-out both; z-index: 4; }
@@ -1116,6 +1117,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       hand.appendChild(el);
     });
     layoutHand();
+    animateDraws();
 
     const pw = $('pickerWrap');
     pw.hidden = !(S.phase === 'pick' && S.turn === 0);
@@ -1235,6 +1237,61 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
         it.w.style.transform = it.scat;
       });
     };
+  }
+
+  // ---------- cards flying from the deck to whoever takes them ----------
+  const dealPrev = { round: null, counts: {} };
+  function animateDraws() {
+    const counts = {};
+    const keyOf = (p, i) => (p.id || p.name) + '#' + i;
+    S.players.forEach((p, i) => { counts[keyOf(p, i)] = (p.out || p.waiting) ? 0 : p.hand.length; });
+    const newRound = dealPrev.round !== S.round;
+    const fresh = newRound && S.discard.length <= 1;
+    const prev = dealPrev.counts;
+    dealPrev.round = S.round;
+    dealPrev.counts = counts;
+    if (reduceMotion || (newRound && !fresh)) return;
+    if (S.phase !== 'play' && S.phase !== 'pick') return;
+    const flights = [];
+    if (fresh) {
+      // dealing: one card at a time around the table, starting after the dealer
+      const n = S.players.length;
+      for (let k = 0; k < 4; k++) for (let j = 1; j <= n; j++) {
+        const i = (S.dealer + j) % n;
+        if (counts[keyOf(S.players[i], i)] > k) flights.push([i, k]);
+      }
+    } else {
+      S.players.forEach((p, i) => {
+        const now = counts[keyOf(p, i)], was = prev[keyOf(p, i)] || 0;
+        for (let k = was; k < now; k++) flights.push([i, k]);
+      });
+    }
+    const gap = fresh ? 80 : 120;
+    flights.slice(0, 40).forEach(([i, nth], n) => {
+      if (i === 0) { const el = $('hand').children[nth]; if (el) el.style.visibility = 'hidden'; }
+      setTimeout(() => flyFromDeck(i, nth), n * gap);
+    });
+  }
+  function flyFromDeck(i, nth) {
+    const deck = $('deckPile');
+    const target = i === 0 ? $('hand').children[nth] : $('opps').children[i - 1];
+    if (!target || $('screenGame').hidden) { if (target) target.style.visibility = ''; return; }
+    const dr = deck.getBoundingClientRect(), tr = target.getBoundingClientRect();
+    const src = centerOf(dr), dst = centerOf(tr);
+    const [dx, dy] = toLocal(dst[0] - src[0], dst[1] - src[1]);
+    const c = cardEl(null);
+    c.classList.add('flyer');
+    $('deckStack').appendChild(c);
+    const end = i === 0 ? (target.offsetHeight / (c.offsetHeight || 1)) : 0.4;
+    const spin = i === 0 ? 720 : 540 + Math.round(Math.random() * 180);
+    const a = c.animate([
+      { transform: 'translate(0,0) rotate(0deg) scale(1)' },
+      { transform: 'translate(' + dx * 0.55 + 'px,' + (dy * 0.55 - 30) + 'px) rotate(' + (spin * 0.6) + 'deg) scale(' + (1 + end) / 2 * 1.1 + ')', offset: 0.55 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + spin + 'deg) scale(' + end + ')', opacity: i === 0 ? 1 : 0.2 }
+    ], { duration: 560, easing: 'cubic-bezier(.25,.7,.35,1)' });
+    const done = () => { c.remove(); if (i === 0) target.style.visibility = ''; };
+    a.onfinish = done;
+    a.oncancel = done;
   }
 
   // your cards fill rows from the right, under the "one card" button; extra rows overlap
