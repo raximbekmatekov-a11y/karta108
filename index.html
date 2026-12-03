@@ -209,7 +209,15 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
 .card .tl { top: 5%; left: 8%; }
 .card .br { bottom: 5%; right: 8%; transform: rotate(180deg); }
 .card .mid-s { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--ch) * .34); }
-.card .face { position: absolute; inset: 21% 17%; border-radius: 5px; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: calc(var(--ch) * .26); font-weight: 800; }
+.card .face { position: absolute; inset: 21% 17%; border-radius: 5px; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: calc(var(--ch) * .38); line-height: 1; font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", "Apple Symbols", sans-serif; font-variant-emoji: text; }
+.card .mid-s.ace { font-size: calc(var(--ch) * .56); }
+/* penalty cards shown one by one when the round ended on a 6 / 7 / K♠ */
+.pen-panel { text-align: center; }
+.pen-cards { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 120px; margin: 12px 0 8px; --ch: clamp(80px, 26vmin, 130px); --cw: calc(var(--ch) * .7); }
+.pen-card { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: penIn .5s cubic-bezier(.2,.8,.3,1.2) both; }
+.pen-card b { font-family: var(--font-display); font-size: 22px; color: #F08A7E; }
+@keyframes penIn { from { opacity: 0; transform: translateY(-40px) rotateY(90deg) scale(.6); } to { opacity: 1; transform: none; } }
+.pen-total { font-family: var(--font-display); font-weight: 800; font-size: 22px; color: var(--gold); min-height: 28px; }
 .card.back { background: repeating-linear-gradient(45deg, var(--back-a) 0 5px, var(--back-b) 5px 10px); border: 2px solid var(--paper); }
 .card.back::after { content: ""; position: absolute; inset: 4px; border-radius: 3px; border: 1px solid rgba(255,255,255,.3); }
 @keyframes land { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
@@ -402,6 +410,14 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     <div class="panel" style="width:auto">
       <div class="panel-head"><h2 data-i18n="pickTitle"></h2></div>
       <div class="picker" id="picker"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="penWrap" hidden>
+    <div class="panel pen-panel" style="width:auto;min-width:280px">
+      <h2 id="penTitle"></h2>
+      <div class="pen-cards" id="penCards"></div>
+      <div class="pen-total" id="penTotal"></div>
     </div>
   </div>
 
@@ -668,7 +684,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     S.deck = shuffle(newDeck());
     S.discard = [];
     S.players.forEach(p => { p.hand = []; p.said = false; });
-    S.pending = null; S.cover = null; S.skip = false; S.drawnKey = null; S.winner = null; S.result = null;
+    S.pending = null; S.cover = null; S.skip = false; S.drawnKey = null; S.winner = null; S.result = null; S.endPen = null;
     const n = S.players.length;
     for (let k = 1; k <= n; k++) {
       const idx = (S.dealer + k) % n;
@@ -718,7 +734,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       return step();
     }
     if (!opening && p.hand.length === 0) {
-      if (S.pending) { draw(next(pi), S.pending.count); S.pending = null; }
+      if (S.pending) { const v = next(pi); S.endPen = { to: v, keys: draw(v, S.pending.count).map(c => c.key) }; S.pending = null; }
       return endRound(pi);
     }
     if (card.rank === 'Q') {
@@ -756,7 +772,7 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       else if (after === 107) { after = 54; notes.push('107'); }
       p.score = after;
       if (after > 108) { p.out = true; notes.push('over'); }
-      rows.push({ name: p.name, bot: !!p.bot, isMe: i === 0, hand: p.hand.slice(), pts: r.pts, before, after, notes, out: p.out, winner: i === pi });
+      rows.push({ name: p.name, bot: !!p.bot, isMe: i === 0, hand: p.hand.slice(), pts: r.pts, before, after, notes, out: p.out, winner: i === pi, pen: S.endPen && S.endPen.to === i ? S.endPen.keys : [] });
     });
     S.result = rows;
     if (active().length <= 1) {
@@ -892,6 +908,8 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
   }
 
   // ---------- rendering ----------
+  // pictures instead of letters in the middle of the court cards: J ♞, Q ♛, K ♚ (the ace gets a big suit sign)
+  const FACE = { J: '\u265E\uFE0E', Q: '\u265B\uFE0E', K: '\u265A\uFE0E' };
   function cardEl(c) {
     const el = document.createElement('div');
     if (!c) { el.className = 'card back'; return el; }
@@ -899,8 +917,10 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     el.className = 'card' + (s.red ? ' red' : '');
     el.setAttribute('aria-label', cardLabel(c));
     const corner = cls => '<div class="c ' + cls + '"><span>' + r.label + '</span><span class="s">' + s.sym + '</span></div>';
-    const face = ['J', 'Q', 'K'].includes(c.rank);
-    el.innerHTML = corner('tl') + (face ? '<div class="face">' + r.label + '</div>' : '<div class="mid-s">' + s.sym + '</div>') + corner('br');
+    const face = FACE[c.rank];
+    const mid = face ? '<div class="face">' + face + '</div>'
+      : '<div class="mid-s' + (c.rank === 'A' ? ' ace' : '') + '">' + s.sym + '</div>';
+    el.innerHTML = corner('tl') + mid + corner('br');
     return el;
   }
   function avatarEl(p, i) {
@@ -1294,6 +1314,34 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
     a.oncancel = done;
   }
 
+  // the round ended on a 6 / 7 / K♠: show the next player's penalty cards one at a time
+  function penReveal(row) {
+    penReveal.busy = true;
+    const cards = row.pen.map(k => row.hand.find(c => c && c.key === k)).filter(Boolean);
+    const wrap = $('penWrap'), box = $('penCards'), tot = $('penTotal');
+    $('penTitle').textContent = t('pen_title', { name: nameOf(row.name, row.bot) });
+    box.innerHTML = '';
+    tot.textContent = '';
+    wrap.hidden = false;
+    const step = reduceMotion ? 350 : 850;
+    cards.forEach((c, k) => setTimeout(() => {
+      const d = document.createElement('div');
+      d.className = 'pen-card';
+      d.appendChild(cardEl(c));
+      const v = document.createElement('b');
+      v.textContent = '+' + VALUE[c.rank];
+      d.appendChild(v);
+      box.appendChild(d);
+      haptic('light');
+    }, 300 + k * step));
+    setTimeout(() => { tot.textContent = t('pen_total', { n: row.pts }); }, 300 + cards.length * step);
+    setTimeout(() => {
+      wrap.hidden = true;
+      penReveal.busy = false;
+      renderRound();
+    }, 300 + cards.length * step + 1800);
+  }
+
   // your cards fill rows from the right, under the "one card" button; extra rows overlap
   function layoutHand() {
     const hand = $('hand');
@@ -1325,6 +1373,12 @@ button:focus-visible, .card:focus-visible, select:focus-visible, input:focus-vis
       clearTimeout(renderRound.t);
       renderRound.t = setTimeout(renderRound, slamUntil - Date.now() + 30);
       return;
+    }
+    if ((S.phase === 'over' || S.phase === 'gameover') && S.result) {
+      if (penReveal.busy) { box.hidden = true; return; }
+      const row = S.result.find(r => r.pen && r.pen.length);
+      const key = row ? S.round + ':' + row.name + ':' + row.pen.join() : '';
+      if (row && penReveal.done !== key) { penReveal.done = key; box.hidden = true; penReveal(row); return; }
     }
     const showIt = (S.phase === 'over' || S.phase === 'gameover') && S.result && !S.roundHidden;
     box.hidden = !showIt;
